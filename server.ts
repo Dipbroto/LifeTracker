@@ -1,0 +1,503 @@
+import express from 'express';
+import cors from 'cors';
+import { createServer as createViteServer } from 'vite';
+import path from 'path';
+import { query, initDb } from './src/server/db';
+import dotenv from 'dotenv';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+
+dotenv.config();
+
+const JWT_SECRET = process.env.JWT_SECRET;
+
+const authenticateToken = (req: any, res: any, next: any) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (token == null) return res.sendStatus(401);
+
+  jwt.verify(token, JWT_SECRET, (err: any, user: any) => {
+    if (err) return res.sendStatus(403);
+    req.user = user;
+    next();
+  });
+};
+
+async function startServer() {
+  const app = express();
+  const PORT = 3000;
+
+  app.use(cors());
+  app.use(express.json());
+
+  // Initialize DB if PGHOST is provided
+  if (process.env.PGHOST) {
+    await initDb();
+  } else {
+    console.warn('PGHOST not set. Skipping DB initialization.');
+  }
+
+  // --- API Routes ---
+  
+  // Health check
+  app.get('/api/health', (req, res) => {
+    res.json({ status: 'ok', dbConnected: !!process.env.PGHOST });
+  });
+
+  // Auth Routes
+  app.post('/api/signup', async (req, res) => {
+    try {
+      const { username, email, password, first_name, last_name } = req.body;
+      const hashedPassword = await bcrypt.hash(password, 10);
+      
+      const result = await query(
+        'INSERT INTO users (username, email, password_hash, first_name, last_name) VALUES ($1, $2, $3, $4, $5) RETURNING user_id, username, email, first_name, last_name',
+        [username, email, hashedPassword, first_name, last_name]
+      );
+      
+      const user = result.rows[0];
+      const token = jwt.sign({ user_id: user.user_id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+      
+      res.json({ token, user });
+    } catch (error: any) {
+      console.error(error);
+      if (error.code === '23505') {
+        res.status(400).json({ error: 'Username or email already exists' });
+      } else {
+        res.status(500).json({ error: 'Database error' });
+      }
+    }
+  });
+
+  app.post('/api/login', async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      const result = await query('SELECT * FROM users WHERE email = $1', [email]);
+      
+      if (result.rows.length === 0) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+      
+      const user = result.rows[0];
+      const validPassword = await bcrypt.compare(password, user.password_hash);
+      
+      if (!validPassword) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
+      
+      const token = jwt.sign({ user_id: user.user_id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+      
+      // Remove password_hash from response
+      delete user.password_hash;
+      res.json({ token, user });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Get current user
+  app.get('/api/user', authenticateToken, async (req: any, res: any) => {
+    try {
+      const result = await query('SELECT user_id, username, email, first_name, last_name, phone_number, created_at FROM users WHERE user_id = $1', [req.user.user_id]);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(result.rows[0]);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Emergency Contacts
+  app.get('/api/emergency-contacts/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        'SELECT * FROM emergency_contacts WHERE user_id = $1 ORDER BY full_name ASC',
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/emergency-contacts', async (req, res) => {
+    try {
+      const { user_id, full_name, relationship, phone_number, blood_type, email, address } = req.body;
+      
+      const result = await query(
+        `INSERT INTO emergency_contacts (user_id, full_name, relationship, phone_number, blood_type, email, address) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING contact_id`,
+        [user_id, full_name, relationship, phone_number, blood_type, email, address]
+      );
+      
+      res.json({ success: true, contact_id: result.rows[0].contact_id });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Medicines & Takes
+  app.get('/api/medicines', async (req, res) => {
+    try {
+      const result = await query('SELECT * FROM medicine ORDER BY medicine_name ASC');
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.get('/api/takes/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT m.*, t.frequency, t.dosage, t.start_date, t.end_date, t.reminder_time, t.prescribed_by 
+         FROM medicine m 
+         JOIN takes t ON m.medicine_id = t.medicine_id 
+         WHERE t.user_id = $1
+         ORDER BY t.start_date DESC`,
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/takes', async (req, res) => {
+    try {
+      const { user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by } = req.body;
+      
+      await query(
+        `INSERT INTO takes (user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
+         ON CONFLICT (user_id, medicine_id, start_date) 
+         DO UPDATE SET frequency = $3, dosage = $4, end_date = $6, reminder_time = $7, prescribed_by = $8`,
+        [user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by]
+      );
+      
+      res.json({ success: true, medicine_id });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Classes & Organizes
+  app.get('/api/classes', async (req, res) => {
+    try {
+      const result = await query('SELECT * FROM class_routine ORDER BY course_name ASC');
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.get('/api/organizes/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT c.*, o.instructor, o.class_day, o.start_time, o.end_time, o.semester 
+         FROM class_routine c 
+         JOIN organizes o ON c.class_id = o.class_id 
+         WHERE o.user_id = $1
+         ORDER BY o.class_day, o.start_time`,
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/organizes', async (req, res) => {
+    try {
+      const { user_id, class_id, instructor, class_day, start_time, end_time, semester } = req.body;
+      
+      await query(
+        `INSERT INTO organizes (user_id, class_id, instructor, class_day, start_time, end_time, semester) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7) 
+         ON CONFLICT (user_id, class_id) 
+         DO UPDATE SET instructor = $3, class_day = $4, start_time = $5, end_time = $6, semester = $7`,
+        [user_id, class_id, instructor, class_day, start_time, end_time, semester]
+      );
+      
+      res.json({ success: true, class_id });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Movies & Watches
+  app.get('/api/movies', async (req, res) => {
+    try {
+      const result = await query('SELECT * FROM movies ORDER BY title ASC');
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.patch('/api/watches/update/:watch_id', async (req, res) => {
+    try {
+      const watch_id = parseInt(req.params.watch_id);
+      const { status, user_id } = req.body;
+
+      const result = await query(
+        `UPDATE watches
+        SET status = $1
+        WHERE user_id = $2 AND watch_id = $3
+        RETURNING *`,
+        [status, parseInt(user_id), watch_id]
+      );
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.get('/api/watches/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT m.*, w.status, w.added_date 
+         FROM movies m 
+         JOIN watches w ON m.watch_id = w.watch_id 
+         WHERE w.user_id = $1`,
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/watches', async (req, res) => {
+    try {
+      const { user_id, watch_id, status } = req.body;
+      
+      // Insert watch
+      await query(
+        'INSERT INTO watches (user_id, watch_id, status) VALUES ($1, $2, $3) ON CONFLICT (user_id, watch_id) DO UPDATE SET status = $3, added_date = CURRENT_DATE',
+        [user_id, watch_id, status]
+      );
+      
+      res.json({ success: true, watch_id });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Moods
+  app.get('/api/moods', async (req, res) => {
+    try {
+      const result = await query('SELECT * FROM moods');
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.get('/api/mood-status/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT ms.*, m.mood_type 
+         FROM mood_status ms 
+         JOIN moods m ON ms.mood_id = m.mood_id 
+         WHERE ms.user_id = $1 
+         ORDER BY ms.mood_date DESC, ms.logged_at DESC`,
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/mood-status', async (req, res) => {
+    try {
+      const { user_id, mood_id, intensity_level, notes } = req.body;
+      await query(
+        'INSERT INTO mood_status (user_id, mood_id, intensity_level, notes) VALUES ($1, $2, $3, $4)',
+        [user_id, mood_id, intensity_level, notes]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.patch('/api/mood-status/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { mood_id, intensity_level, notes } = req.body;
+
+      const result = await query(
+        `UPDATE mood_status
+        SET mood_id = $1,
+            intensity_level = $2,
+            notes = $3,
+            logged_at = NOW()
+        WHERE mood_status_id = $4
+        RETURNING *`,
+        [mood_id, intensity_level, notes, id]
+      );
+
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Sleep
+  app.get('/api/sleep/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query('SELECT * FROM sleep WHERE user_id = $1 ORDER BY sleep_date DESC', [userId]);
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/sleep', async (req, res) => {
+    try {
+      const { user_id, start_time, end_time, quality_score, notes } = req.body;
+      await query(
+        'INSERT INTO sleep (user_id, start_time, end_time, quality_score, notes) VALUES ($1, $2, $3, $4, $5)',
+        [user_id, start_time, end_time, quality_score, notes]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Finance (Income & Expenses)
+  app.get('/api/finance/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const incomeResult = await query('SELECT * FROM income WHERE user_id = $1 ORDER BY received_at DESC', [userId]);
+      const expenseResult = await query('SELECT * FROM expenses WHERE user_id = $1 ORDER BY spent_at DESC', [userId]);
+      res.json({ income: incomeResult.rows, expenses: expenseResult.rows });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/income', async (req, res) => {
+    try {
+      const { user_id, amount, source, note } = req.body;
+      await query(
+        'INSERT INTO income (user_id, amount, source, note) VALUES ($1, $2, $3, $4)',
+        [user_id, amount, source, note]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/expenses', async (req, res) => {
+    try {
+      const { user_id, amount, category, note } = req.body;
+      await query(
+        'INSERT INTO expenses (user_id, amount, category, note) VALUES ($1, $2, $3, $4)',
+        [user_id, amount, category, note]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Workouts
+  app.get('/api/workouts', async (req, res) => {
+    try {
+      const result = await query('SELECT * FROM workouts');
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.get('/api/workout-sessions/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT ws.*, w.workout_name, w.muscle_group 
+         FROM workout_session ws 
+         JOIN workouts w ON ws.workout_id = w.workout_id 
+         WHERE ws.user_id = $1 
+         ORDER BY ws.workout_date DESC, ws.completed_at DESC`,
+        [userId]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/workout-sessions', async (req, res) => {
+    try {
+      const { user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes } = req.body;
+      await query(
+        'INSERT INTO workout_session (user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+        [user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Goals
+  app.get('/api/goals/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query('SELECT * FROM goals WHERE user_id = $1 ORDER BY end_date ASC', [userId]);
+      res.json(result.rows);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/goals', async (req, res) => {
+    try {
+      const { user_id, goal_title, goal_type, priority_level, end_date } = req.body;
+      await query(
+        'INSERT INTO goals (user_id, goal_title, goal_type, priority_level, end_date) VALUES ($1, $2, $3, $4, $5)',
+        [user_id, goal_title, goal_type, priority_level, end_date]
+      );
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Vite middleware for development
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

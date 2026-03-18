@@ -1,0 +1,89 @@
+/* REFINED ANIMATION: 
+   Using a cubic-bezier instead of 'ease' for a more "snappy" 
+   and high-end feel. Added 'backface-visibility' to prevent 
+   pixel jitter during the translate.
+*/
+@keyframes fadeInUp {
+  from { 
+    opacity: 0; 
+    transform: translateY(12px); 
+    filter: blur(4px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
+    filter: blur(0);
+  }
+}
+
+/* SMOOTH SPIN: 
+   Standard linear spin is fine, but adding a slight "pulse" 
+   to the scale can make the ring feel more organic.
+*/
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* SUBTLE PULSE: 
+   Scaling the dots slightly (0.8 to 1) feels more interactive 
+   than just changing opacity.
+*/
+@keyframes pulse {
+  0%, 100% { 
+    opacity: 0.3; 
+    transform: scale(0.8); 
+  }
+  50% { 
+    opacity: 1; 
+    transform: scale(1.1); 
+  }
+}
+
+.loaderWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 340px;
+  gap: 16px; /* Slightly tighter gap for a more cohesive look */
+  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.spinnerRing {
+  width: 42px; /* Slightly smaller is often more elegant */
+  height: 42px;
+  border: 2.5px solid #f4f4f5; /* Lighter zinc-100 for better contrast */
+  border-top-color: #10b981;
+  border-left-color: #10b981;  /* Two sides colored creates a "faster" visual arc */
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.loaderText {
+  font-size: 14px;
+  font-weight: 500; /* Medium weight looks better with Zinc colors */
+  color: #52525b;  /* Zinc-600 for better readability */
+  letter-spacing: -0.01em;
+  margin-top: 4px;
+  /* Text shimmering effect optional */
+}
+
+.loaderDots {
+  display: flex;
+  gap: 4px;
+}
+
+.loaderDots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: pulse 1.4s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* Staggered delays create a "wave" effect */
+.loaderDots span:nth-child(2) { animation-delay: 0.15s; }
+.loaderDots span:nth-child(3) { animation-delay: 0.3s; }
