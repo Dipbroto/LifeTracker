@@ -573,22 +573,65 @@ async function startServer() {
   // Workouts
   app.get('/api/workouts', async (req, res) => {
     try {
-      const result = await query('SELECT * FROM workouts');
+      const result = await query(
+        'SELECT * FROM workouts ORDER BY muscle_group, workout_name'
+      );
       res.json(result.rows);
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  // GET workout summary stats
+  app.get('/api/workout-summary/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const [summaryRes, streakRes] = await Promise.all([
+        query('SELECT * FROM get_workout_summary($1)', [parseInt(userId)]),
+        query('SELECT get_workout_streak($1) AS streak', [parseInt(userId)])
+      ]);
+      res.json({
+        ...summaryRes.rows[0],
+        streak: streakRes.rows[0]?.streak ?? 0
+      });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET chart data for a date range
+  app.get('/api/workout-chart/:userId', async (req, res) => {
+    try {
+      const { userId }   = req.params;
+      const days         = parseInt(req.query.days as string) || 7;
+      const workout_id   = req.query.workout_id
+        ? parseInt(req.query.workout_id as string)
+        : null;
+
+      console.log('chart params — userId:', userId, 'days:', days, 'workout_id:', workout_id);
+
+      const result = await query(
+        'SELECT * FROM get_workout_chart($1, $2, $3)',
+        [parseInt(userId), days, workout_id]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET all sessions for a user (for workout selector default)
   app.get('/api/workout-sessions/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
       const result = await query(
-        `SELECT ws.*, w.workout_name, w.muscle_group 
-         FROM workout_session ws 
-         JOIN workouts w ON ws.workout_id = w.workout_id 
-         WHERE ws.user_id = $1 
-         ORDER BY ws.workout_date DESC, ws.completed_at DESC`,
+        `SELECT ws.*, w.workout_name, w.muscle_group, w.workout_type
+        FROM workout_session ws
+        JOIN workouts w ON ws.workout_id = w.workout_id
+        WHERE ws.user_id = $1
+        ORDER BY ws.workout_date DESC, ws.completed_at DESC`,
         [userId]
       );
       res.json(result.rows);
@@ -597,15 +640,34 @@ async function startServer() {
     }
   });
 
+  // POST — log session using procedure
   app.post('/api/workout-sessions', async (req, res) => {
     try {
-      const { user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes } = req.body;
+      const {
+        user_id, workout_id, reps, sets,
+        weight_kg, duration_minutes, workout_date, notes
+      } = req.body;
       await query(
-        'INSERT INTO workout_session (user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-        [user_id, workout_id, reps, sets, weight_kg, duration_minutes, notes]
+        `CALL log_workout_session($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [
+          user_id,
+          workout_id,
+          reps            ?? null,
+          sets            ?? null,
+          weight_kg       ?? null,
+          duration_minutes ?? null,
+          workout_date    ?? new Date().toISOString().split('T')[0],
+          notes           ?? null
+        ]
       );
       res.json({ success: true });
-    } catch (error) {
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.message ?? '';
+      if (msg.includes('future'))
+        return res.status(400).json({ error: 'Workout date cannot be in the future' });
+      if (msg.includes('greater than zero'))
+        return res.status(400).json({ error: msg });
       res.status(500).json({ error: 'Database error' });
     }
   });

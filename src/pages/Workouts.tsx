@@ -1,176 +1,421 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import styles from '../styles/workouts.module.css';
+
+type RangeKey  = '7d' | '15d' | '30d';
+type ChartMode = 'duration' | 'weight' | 'reps';
 
 export default function Workouts({ user }: { user: any }) {
-  const [sessions, setSessions] = useState<any[]>([]);
+  const [selectedWorkoutId, setSelectedWorkoutId] = useState<string>('all');
   const [workoutTypes, setWorkoutTypes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  
+  const [summary, setSummary]           = useState<any>({});
+  const [chartData, setChartData]       = useState<any[]>([]);
+  const [loading, setLoading]           = useState(true);
+  const [saving, setSaving]             = useState(false);
+  const [error, setError]               = useState('');
+  const [range, setRange]               = useState<RangeKey>('7d');
+  const [chartMode, setChartMode]       = useState<ChartMode>('duration');
+
+  const today = new Date().toISOString().split('T')[0];
+
   const [formData, setFormData] = useState({
-    workout_id: '',
-    reps: '',
-    sets: '',
-    weight_kg: '',
+    workout_id:       '',
+    reps:             '',
+    sets:             '',
+    weight_kg:        '',
     duration_minutes: '',
-    notes: ''
+    workout_date:     today,
+    notes:            ''
   });
 
-  useEffect(() => {
-    fetchData();
-  }, [user.user_id]);
+  useEffect(() => { fetchAll(); }, [user.user_id]);
 
-  const fetchData = async () => {
+  useEffect(() => {
+    if (!loading) fetchChart(selectedWorkoutId, range);
+  }, [range, selectedWorkoutId]);
+
+  const buildChartUrl = (workoutId: string, currentRange: RangeKey) => {
+    const days = currentRange === '7d' ? 7 : currentRange === '15d' ? 15 : 30;
+    const wid  = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
+    return `/api/workout-chart/${user.user_id}?days=${days}${wid}`;
+  };
+
+  const fetchAll = async () => {
     try {
-      const [typesRes, sessionsRes] = await Promise.all([
+      const [typesRes, summaryRes, chartRes] = await Promise.all([
         fetch('/api/workouts'),
-        fetch(`/api/workout-sessions/${user.user_id}`)
+        fetch(`/api/workout-summary/${user.user_id}`),
+        fetch(buildChartUrl(selectedWorkoutId, range))
       ]);
       const types = await typesRes.json();
-      const sessionsData = await sessionsRes.json();
-      
+      const sum   = await summaryRes.json();
+      const chart = await chartRes.json();
+
       setWorkoutTypes(Array.isArray(types) ? types : []);
-      if (Array.isArray(types) && types.length > 0) {
+      if (Array.isArray(types) && types.length > 0)
         setFormData(prev => ({ ...prev, workout_id: types[0].workout_id.toString() }));
-      }
-      setSessions(Array.isArray(sessionsData) ? sessionsData : []);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+      setSummary(sum ?? {});
+      setChartData(Array.isArray(chart) ? chart : []);
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  const fetchChart = async (workoutId: string, currentRange: RangeKey) => {
+    try {
+      const res  = await fetch(buildChartUrl(workoutId, currentRange));
+      const data = await res.json();
+      setChartData(Array.isArray(data) ? data : []);
+    } catch (e) { console.error(e); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    setSaving(true);
     try {
-      await fetch('/api/workout-sessions', {
+      const res = await fetch('/api/workout-sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          user_id: user.user_id,
-          ...formData,
-          reps: formData.reps ? parseInt(formData.reps) : null,
-          sets: formData.sets ? parseInt(formData.sets) : null,
-          weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
-          duration_minutes: formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
+          user_id:           user.user_id,
+          workout_id:        parseInt(formData.workout_id),
+          reps:              formData.reps             ? parseInt(formData.reps)             : null,
+          sets:              formData.sets             ? parseInt(formData.sets)             : null,
+          weight_kg:         formData.weight_kg        ? parseFloat(formData.weight_kg)      : null,
+          duration_minutes:  formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
+          workout_date:      formData.workout_date,
+          notes:             formData.notes || null,
         })
       });
-      setFormData({ ...formData, reps: '', sets: '', weight_kg: '', duration_minutes: '', notes: '' });
-      fetchData();
-    } catch (error) {
-      console.error(error);
-    }
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? 'Something went wrong.'); return; }
+      setFormData(prev => ({
+        ...prev, reps:'', sets:'', weight_kg:'',
+        duration_minutes:'', notes:'', workout_date: today
+      }));
+      await fetchAll();
+    } catch (e) { console.error(e); }
+    finally { setSaving(false); }
   };
 
-  if (loading) return <div>Loading...</div>;
+  const chartValues = useMemo(() =>
+    chartData.map(d => ({
+      label: new Date(d.chart_date).toLocaleDateString('en-US', {
+        month:'short', day:'numeric'
+      }),
+      value: chartMode === 'duration'
+        ? (d.total_duration ?? 0)
+        : chartMode === 'weight'
+        ? (parseFloat(d.avg_weight) ?? 0)
+        : (d.total_reps ?? 0),
+      hasData: d.session_count > 0,
+      tip: d.session_count > 0
+      ? chartMode === 'duration'
+        ? `${d.total_duration} min · ${d.session_count} session${d.session_count!==1?'s':''}`
+        : chartMode === 'weight'
+        ? `Avg ${d.avg_weight}kg · ${d.session_count} session${d.session_count!==1?'s':''}`
+        : `${d.total_reps} reps · ${d.session_count} session${d.session_count!==1?'s':''}`
+      : 'No session',
+    })),
+  [chartData, chartMode]);
+
+  const maxVal = Math.max(...chartValues.map(d => d.value), 1);
+
+  const yLabels = useMemo(() => {
+    const top = maxVal;
+    return [top, top * .75, top * .5, top * .25, 0].map(v =>
+      chartMode === 'duration'
+        ? `${Math.round(v)}m`
+        : chartMode === 'weight'
+        ? `${v.toFixed(1)}kg`
+        : `${Math.round(v)}`
+    );
+  }, [maxVal, chartMode]);
+
+  const selectedWorkoutName = selectedWorkoutId !== 'all'
+    ? workoutTypes.find(w => w.workout_id.toString() === selectedWorkoutId)?.workout_name ?? ''
+    : '';
+
+  const streak       = summary.streak        ?? 0;
+  const totalDur     = summary.total_duration ?? 0;
+  const maxWeight    = parseFloat(summary.max_weight ?? 0);
+  const bestLiftExercise = summary.best_lift_exercise ?? '';
+  const w30d         = summary.workouts_30d   ?? 0;
+
+  if (loading) return (
+    <div className={styles.root}>
+      <style>{`@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
+      <div className={styles.loadingWrap}>
+        <div className={styles.loadingRing} />
+        <p className={styles.loadingText}>Loading your workouts…</p>
+        <div className={styles.loadingDots}>
+          {[0,1,2].map(i => (
+            <span key={i} className={styles.loadingDot}
+              style={{ animation:`dot 1.2s ease-in-out ${i * .2}s infinite` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-zinc-900">Workouts</h1>
-        <p className="text-zinc-500 mt-2">Track your fitness journey.</p>
-      </div>
+    <div className={styles.root}>
 
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-        <h2 className="text-xl font-semibold mb-4 text-zinc-800">Log Session</h2>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {saving && (
+        <div className={styles.savingOverlay}>
+          <div className={styles.savingCard}>
+            <div className={styles.savingRing} />
+            <p className={styles.savingText}>Logging your session…</p>
+            <p className={styles.savingSub}>Please wait a moment</p>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.container}>
+
+        {/* ── Hero ── */}
+        <div className={styles.hero}>
+          <span className={styles.heroBadge}>Gym Tracker</span>
+          <h1 className={styles.heroTitle}>Your <em>workouts</em></h1>
+          <p className={styles.heroSub}>Track every rep, set, and personal best.</p>
+
+          <div className={styles.heroStats}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Workout Type</label>
-              <select 
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                value={formData.workout_id}
-                onChange={e => setFormData({...formData, workout_id: e.target.value})}
-                required
-              >
-                {workoutTypes.map(w => (
-                  <option key={w.workout_id} value={w.workout_id}>{w.workout_name} ({w.muscle_group})</option>
-                ))}
-              </select>
+              <span className={styles.heroStatNum}>
+                {Math.round(Number(totalDur) / 60)}h
+              </span>
+              <span className={styles.heroStatLbl}>Total Time</span>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Duration (minutes)</label>
-              <input 
-                type="number" 
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                value={formData.duration_minutes}
-                onChange={e => setFormData({...formData, duration_minutes: e.target.value})}
-              />
+              <span className={styles.heroStatNum}>
+                {maxWeight > 0 ? `${maxWeight}kg` : '—'}
+              </span>
+              <span className={styles.heroStatLbl}>Best Lift</span>
+              {bestLiftExercise && (
+                <span style={{
+                  fontSize: 11,
+                  color: '#fb923c',
+                  display: 'block',
+                  marginTop: 2,
+                  fontWeight: 500
+                }}>
+                  {bestLiftExercise}
+                </span>
+              )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Sets</label>
-              <input 
-                type="number" 
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                value={formData.sets}
-                onChange={e => setFormData({...formData, sets: e.target.value})}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Reps</label>
-              <input 
-                type="number" 
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                value={formData.reps}
-                onChange={e => setFormData({...formData, reps: e.target.value})}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Weight (kg)</label>
-              <input 
-                type="number" step="0.1"
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-                value={formData.weight_kg}
-                onChange={e => setFormData({...formData, weight_kg: e.target.value})}
-              />
+              <span className={styles.heroStatNum}>{w30d}</span>
+              <span className={styles.heroStatLbl}>Last 30 Days</span>
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Notes</label>
-            <textarea 
-              className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
-              rows={2}
-              value={formData.notes}
-              onChange={e => setFormData({...formData, notes: e.target.value})}
-            />
-          </div>
-          <button 
-            type="submit"
-            className="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium"
-          >
-            Save Session
-          </button>
-        </form>
-      </div>
 
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-        <h2 className="text-xl font-semibold mb-4 text-zinc-800">Recent Sessions</h2>
-        <div className="space-y-4">
-          {sessions.length === 0 ? (
-            <p className="text-zinc-500">No workouts logged yet.</p>
-          ) : (
-            sessions.map((s, i) => (
-              <div key={i} className="p-4 border border-zinc-100 rounded-xl bg-zinc-50">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-bold text-lg text-zinc-800">{s.workout_name}</h3>
-                    <p className="text-sm text-zinc-500">
-                      {new Date(s.workout_date).toLocaleDateString()} • {s.muscle_group}
-                    </p>
-                  </div>
-                  <div className="text-right text-sm text-zinc-600">
-                    {s.duration_minutes && <span>{s.duration_minutes} mins</span>}
-                  </div>
-                </div>
-                <div className="mt-3 flex gap-4 text-sm font-medium text-zinc-700">
-                  {s.sets && <span>Sets: {s.sets}</span>}
-                  {s.reps && <span>Reps: {s.reps}</span>}
-                  {s.weight_kg && <span>Weight: {s.weight_kg}kg</span>}
-                </div>
-                {s.notes && <p className="mt-2 text-sm text-zinc-500">{s.notes}</p>}
+          {/* Streak badge */}
+          <div className={styles.streakBadge}>
+            <span className={styles.streakFlame}>🔥</span>
+            <span className={styles.streakNum}>{streak}</span>
+            <div>
+              <span className={styles.streakLabel}>
+                day streak{streak !== 1 ? 's' : ''}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Log Session ── */}
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle}>Log Session</h2>
+          {error && <div className={styles.errorBanner}>{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr',
+              gap:16, marginBottom:16 }}>
+
+              <div style={{ gridColumn:'1/-1' }}>
+                <label className={styles.label}>Workout</label>
+                <select
+                  className={styles.select}
+                  value={formData.workout_id}
+                  onChange={e => setFormData({ ...formData, workout_id: e.target.value })}
+                  disabled={saving} required
+                >
+                  {workoutTypes.map(w => (
+                    <option key={w.workout_id} value={w.workout_id}>
+                      {w.workout_name} — {w.muscle_group}
+                      {w.workout_type ? ` (${w.workout_type})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
-            ))
+
+              <div>
+                <label className={styles.label}>Date</label>
+                <input type="date" className={styles.input}
+                  value={formData.workout_date} max={today}
+                  onChange={e => setFormData({ ...formData, workout_date: e.target.value })}
+                  disabled={saving} />
+              </div>
+              <div>
+                <label className={styles.label}>Duration (min)</label>
+                <input type="number" className={styles.input}
+                  value={formData.duration_minutes}
+                  onChange={e => setFormData({ ...formData, duration_minutes: e.target.value })}
+                  placeholder="e.g. 45" disabled={saving} />
+              </div>
+              <div>
+                <label className={styles.label}>Sets</label>
+                <input type="number" min="1" className={styles.input}
+                  value={formData.sets}
+                  onChange={e => setFormData({ ...formData, sets: e.target.value })}
+                  placeholder="e.g. 4" disabled={saving} />
+              </div>
+              <div>
+                <label className={styles.label}>Reps</label>
+                <input type="number" min="1" className={styles.input}
+                  value={formData.reps}
+                  onChange={e => setFormData({ ...formData, reps: e.target.value })}
+                  placeholder="e.g. 12" disabled={saving} />
+              </div>
+              <div>
+                <label className={styles.label}>Weight (kg)</label>
+                <input type="number" step="any" className={styles.input}
+                  value={formData.weight_kg}
+                  onChange={e => setFormData({ ...formData, weight_kg: e.target.value })}
+                  placeholder="e.g. 60" disabled={saving} />
+              </div>
+              <div>
+                <label className={styles.label}>
+                  Notes{' '}
+                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
+                    (optional)
+                  </span>
+                </label>
+                <input type="text" className={styles.input}
+                  value={formData.notes}
+                  onChange={e => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="How did it feel?" disabled={saving} />
+              </div>
+            </div>
+
+            <button type="submit" className={styles.btn} disabled={saving}>
+              {saving
+                ? <><span className={styles.spinnerInline} /> Saving…</>
+                : '💪 Log Session'}
+            </button>
+          </form>
+        </div>
+
+        {/* ── Progress Chart ── */}
+        <div className={styles.card}>
+
+          {/* Header row */}
+          <div style={{ display:'flex', justifyContent:'space-between',
+            alignItems:'center', marginBottom:16 }}>
+            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+              Progress
+              {selectedWorkoutName && (
+                <span style={{ fontSize:14, fontWeight:400,
+                  color:'#94a3b8', marginLeft:10 }}>
+                  — {selectedWorkoutName}
+                </span>
+              )}
+            </h2>
+            <div className={styles.rangeRow}>
+              {(['7d','15d','30d'] as RangeKey[]).map(r => (
+                <button key={r}
+                  className={`${styles.rangeBtn} ${range===r ? styles.rangeBtnActive:''}`}
+                  onClick={() => setRange(r)}>
+                  {r === '7d' ? '7D' : r === '15d' ? '15D' : '30D'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Workout selector */}
+          <div style={{ marginBottom:14 }}>
+            <select
+              className={styles.select}
+              value={selectedWorkoutId}
+              onChange={e => setSelectedWorkoutId(e.target.value)}
+              style={{ maxWidth:340 }}
+            >
+              <option value="all">All Workouts</option>
+              {workoutTypes.map(w => (
+                <option key={w.workout_id} value={w.workout_id.toString()}>
+                  {w.workout_name} — {w.muscle_group}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Metric toggle */}
+          <div className={styles.chartToggleRow}>
+            <button
+              className={`${styles.chartToggleBtn} ${chartMode==='duration' ? styles.chartToggleBtnActive:''}`}
+              onClick={() => setChartMode('duration')}>
+              ⏱ Duration (min)
+            </button>
+            <button
+              className={`${styles.chartToggleBtn} ${chartMode==='weight' ? styles.chartToggleBtnActive:''}`}
+              onClick={() => setChartMode('weight')}>
+              🏋 Avg Weight (kg)
+            </button>
+            <button
+              className={`${styles.chartToggleBtn} ${chartMode==='reps' ? styles.chartToggleBtnActive:''}`}
+              onClick={() => setChartMode('reps')}>
+              🔁 Total Reps
+            </button>
+          </div>
+
+          {chartValues.every(d => !d.hasData) ? (
+            <p className={styles.emptyChart}>
+              No data for{selectedWorkoutName ? ` ${selectedWorkoutName}` : ''} in this period.
+            </p>
+          ) : (
+            <div className={styles.chartWrap}>
+              {/* Y axis */}
+              <div className={styles.chartYAxis}>
+                {yLabels.map((l, i) => (
+                  <span key={i} className={styles.chartYLabel}>{l}</span>
+                ))}
+              </div>
+
+              <div className={styles.chartBars}>
+                <div className={styles.barArea}>
+                  {chartValues.map((d, i) => {
+                    const h     = d.value > 0 ? (d.value / maxVal) * 100 : 0;
+                    const color = chartMode === 'duration'
+                      ? 'linear-gradient(180deg,#fb923ccc,#ea580c)'
+                      : chartMode === 'weight'
+                      ? 'linear-gradient(180deg,#fbbf24cc,#f59e0b)'
+                      : 'linear-gradient(180deg,#34d399cc,#10b981)';
+                    return (
+                      <div key={i} className={styles.barCol}>
+                        <div className={styles.barTip}>{d.tip}</div>
+                        <div
+                          className={styles.barFill}
+                          style={{
+                            height:     `${h}%`,
+                            minHeight:  d.hasData ? 5 : 2,
+                            background: d.hasData ? color : '#f1f5f9',
+                            opacity:    d.hasData ? 1 : 0.3,
+                            '--delay':  `${i * 0.025}s`,
+                          } as React.CSSProperties}
+                        />
+                        {(range === '7d' ||
+                          (range === '15d' && i % 2 === 0) ||
+                          (range === '30d' && i % 5 === 0)) && (
+                          <span className={styles.barLbl}>
+                            {d.label.split(' ')[1]}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           )}
         </div>
+
       </div>
     </div>
   );
