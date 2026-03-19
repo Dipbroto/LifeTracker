@@ -456,25 +456,95 @@ async function startServer() {
     }
   });
 
-  // Goals
-  app.get('/api/goals/:userId', async (req, res) => {
+  // GOALS 
+  app.post('/api/goals', async (req, res) => {
     try {
-      const { userId } = req.params;
-      const result = await query('SELECT * FROM goals WHERE user_id = $1 ORDER BY end_date ASC', [userId]);
-      res.json(result.rows);
+      const { user_id, goal_title, goal_type, priority_level, end_date } = req.body;
+      const result = await query(
+        `INSERT INTO goals (user_id, goal_title, goal_type, priority_level, end_date)
+        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        [user_id, goal_title, goal_type, priority_level, end_date || null]
+      );
+      res.json(result.rows[0]);
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
   });
 
-  app.post('/api/goals', async (req, res) => {
+  app.patch('/api/goals/:goal_id/complete', async (req, res) => {
     try {
-      const { user_id, goal_title, goal_type, priority_level, end_date } = req.body;
-      await query(
-        'INSERT INTO goals (user_id, goal_title, goal_type, priority_level, end_date) VALUES ($1, $2, $3, $4, $5)',
-        [user_id, goal_title, goal_type, priority_level, end_date]
+      const { goal_id } = req.params;
+      const { user_id } = req.body;
+      const result = await query(
+        `UPDATE goals
+        SET is_completed = NOT COALESCE(is_completed, false)
+        WHERE goal_id = $1 AND user_id = $2
+        RETURNING *`,
+        [parseInt(goal_id), parseInt(user_id)]
       );
+      if (result.rowCount === 0)
+        return res.status(404).json({ error: 'Goal not found' });
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.patch('/api/goals/:goal_id/extend', async (req, res) => {
+    try {
+      const { goal_id } = req.params;
+      const { end_date, user_id } = req.body;
+      const result = await query(
+        `UPDATE goals
+        SET end_date = $1
+        WHERE goal_id = $2 AND user_id = $3
+        RETURNING *`,
+        [end_date, parseInt(goal_id), parseInt(user_id)]
+      );
+      if (result.rowCount === 0)
+        return res.status(404).json({ error: 'Goal not found' });
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/goals/:goal_id', async (req, res) => {
+    try {
+      const { goal_id } = req.params;
+      const { user_id } = req.body;
+      const result = await query(
+        `DELETE FROM goals WHERE goal_id = $1 AND user_id = $2`,
+        [parseInt(goal_id), parseInt(user_id)]
+      );
+      if (result.rowCount === 0)
+        return res.status(404).json({ error: 'Goal not found' });
       res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // ✅ GET comes LAST — after all specific routes
+  app.get('/api/goals/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const result = await query(
+        `SELECT * FROM goals WHERE user_id = $1
+        ORDER BY
+          CASE priority_level
+            WHEN 'Critical' THEN 1
+            WHEN 'High'     THEN 2
+            WHEN 'Medium'   THEN 3
+            WHEN 'Low'      THEN 4
+          END,
+          end_date ASC NULLS LAST`,
+        [userId]
+      );
+      res.json(result.rows);
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
