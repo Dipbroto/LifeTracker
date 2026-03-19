@@ -236,25 +236,42 @@ async function startServer() {
   });
 
   // Classes & Organizes
+  // GET all available courses
   app.get('/api/classes', async (req, res) => {
     try {
-      const result = await query('SELECT * FROM class_routine ORDER BY course_name ASC');
+      const result = await query(
+        'SELECT * FROM class_routine ORDER BY course_name'
+      );
       res.json(result.rows);
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
   });
 
-  app.get('/api/organizes/:userId', async (req, res) => {
+  // GET semesters for a user
+  app.get('/api/semesters/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
       const result = await query(
-        `SELECT c.*, o.instructor, o.class_day, o.start_time, o.end_time, o.semester 
-         FROM class_routine c 
-         JOIN organizes o ON c.class_id = o.class_id 
-         WHERE o.user_id = $1
-         ORDER BY o.class_day, o.start_time`,
-        [userId]
+        'SELECT * FROM get_user_semesters($1)',
+        [parseInt(userId)]
+      );
+      res.json(result.rows.map((r: any) => r.semester));
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET routine for a user + semester
+  app.get('/api/organizes/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const semester   = req.query.semester as string;
+      if (!semester)
+        return res.status(400).json({ error: 'Semester is required' });
+      const result = await query(
+        'SELECT * FROM get_routine($1, $2)',
+        [parseInt(userId), semester]
       );
       res.json(result.rows);
     } catch (error) {
@@ -262,20 +279,43 @@ async function startServer() {
     }
   });
 
+  // POST upsert a class slot
   app.post('/api/organizes', async (req, res) => {
     try {
-      const { user_id, class_id, instructor, class_day, start_time, end_time, semester } = req.body;
-      
+      const {
+        user_id, class_id, instructor,
+        class_day, start_time, end_time, semester
+      } = req.body;
       await query(
-        `INSERT INTO organizes (user_id, class_id, instructor, class_day, start_time, end_time, semester) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7) 
-         ON CONFLICT (user_id, class_id) 
-         DO UPDATE SET instructor = $3, class_day = $4, start_time = $5, end_time = $6, semester = $7`,
-        [user_id, class_id, instructor, class_day, start_time, end_time, semester]
+        `CALL upsert_class_slot(
+          $1::INT, $2::INT, $3::VARCHAR,
+          $4::VARCHAR, $5::TIME, $6::TIME, $7::VARCHAR
+        )`,
+        [user_id, class_id, instructor ?? null,
+        class_day, start_time, end_time, semester]
       );
-      
-      res.json({ success: true, class_id });
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.message ?? '';
+      if (msg.includes('format'))
+        return res.status(400).json({ error: msg });
+      if (msg.includes('after start'))
+        return res.status(400).json({ error: msg });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/organizes', async (req, res) => {
+    try {
+      const { id } = req.body;
+      await query(
+        'CALL delete_class_slot($1::INT)',
+        [id]
+      );
+      res.json({ success: true });
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });
@@ -609,7 +649,6 @@ async function startServer() {
         ? parseInt(req.query.workout_id as string)
         : null;
 
-      console.log('chart params — userId:', userId, 'days:', days, 'workout_id:', workout_id);
 
       const result = await query(
         'SELECT * FROM get_workout_chart($1, $2, $3)',
