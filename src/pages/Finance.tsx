@@ -1,177 +1,392 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import styles from '../styles/finance.module.css';
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTH_NAMES = [
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December'
+];
+
+const currentYear  = new Date().getFullYear();
+const currentMonth = new Date().getMonth() + 1;
+
+function fmt(n: number): string {
+  return n.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
 
 export default function Finance({ user }: { user: any }) {
-  const [finance, setFinance] = useState<any>({ income: [], expenses: [] });
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'income' | 'expense'>('expense');
-  
+  const [summary, setSummary]         = useState<any>({});
+  const [incomeMonthly, setIncomeMonthly]   = useState<any[]>([]);
+  const [expenseMonthly, setExpenseMonthly] = useState<any[]>([]);
+  const [categories, setCategories]   = useState<any[]>([]);
+  const [loading, setLoading]         = useState(true);
+  const [saving, setSaving]           = useState(false);
+  const [error, setError]             = useState('');
+  const [activeTab, setActiveTab]     = useState<'expense'|'income'>('expense');
+  const [chartYear, setChartYear]     = useState(currentYear);
+  const [catMonth, setCatMonth]       = useState(currentMonth);
+
   const [formData, setFormData] = useState({
-    amount: '',
-    sourceOrCategory: '',
-    note: ''
+    amount: '', sourceOrCategory: '', note: ''
   });
 
-  useEffect(() => {
-    fetchData();
-  }, [user.user_id]);
+  useEffect(() => { fetchAll(); }, [user.user_id]);
 
-  const fetchData = async () => {
+  useEffect(() => {
+    if (!loading) fetchAll(chartYear);
+  }, [chartYear]);
+
+  useEffect(() => {
+    if (!loading) fetchCategories();
+  }, [catMonth]);
+
+  const fetchAll = async (year = chartYear) => {
     try {
-      const res = await fetch(`/api/finance/${user.user_id}`);
-      const data = await res.json();
-      setFinance(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+      const [sumRes, incRes, expRes, catRes] = await Promise.all([
+        fetch(`/api/finance/summary/${user.user_id}`),
+        fetch(`/api/finance/income-monthly/${user.user_id}?year=${year}`),
+        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${year}`),
+        fetch(`/api/finance/category/${user.user_id}?year=${year}&month=${catMonth}`)
+      ]);
+      setSummary(await sumRes.json());
+      setIncomeMonthly(await incRes.json());
+      setExpenseMonthly(await expRes.json());
+      setCategories(await catRes.json());
+    } catch (e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  const fetchMonthly = async () => {
+    try {
+      const [incRes, expRes] = await Promise.all([
+        fetch(`/api/finance/income-monthly/${user.user_id}?year=${chartYear}`),
+        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${chartYear}`)
+      ]);
+      setIncomeMonthly(await incRes.json());
+      setExpenseMonthly(await expRes.json());
+    } catch (e) { console.error(e); }
+  };
+
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch(
+        `/api/finance/category/${user.user_id}?year=${chartYear}&month=${catMonth}`
+      );
+      setCategories(await res.json());
+    } catch (e) { console.error(e); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    if (parseFloat(formData.amount) <= 0) {
+      setError('Amount must be greater than zero.');
+      return;
+    }
+    setSaving(true);
     try {
       const endpoint = activeTab === 'income' ? '/api/income' : '/api/expenses';
-      const body = activeTab === 'income' 
-        ? { user_id: user.user_id, amount: parseFloat(formData.amount), source: formData.sourceOrCategory, note: formData.note }
-        : { user_id: user.user_id, amount: parseFloat(formData.amount), category: formData.sourceOrCategory, note: formData.note };
+      const body = activeTab === 'income'
+        ? { user_id:user.user_id, amount:parseFloat(formData.amount),
+            source:formData.sourceOrCategory, note:formData.note }
+        : { user_id:user.user_id, amount:parseFloat(formData.amount),
+            category:formData.sourceOrCategory, note:formData.note };
 
-      await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res  = await fetch(endpoint, {
+        method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify(body)
       });
-      setFormData({ amount: '', sourceOrCategory: '', note: '' });
-      fetchData();
-    } catch (error) {
-      console.error(error);
-    }
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? 'Something went wrong.'); return; }
+      setFormData({ amount:'', sourceOrCategory:'', note:'' });
+      await fetchAll();
+    } catch (e) { console.error(e); }
+    finally { setSaving(false); }
   };
 
-  if (loading) return <div>Loading...</div>;
+  // ── Build 12-month chart data ─────────────────────────────
+  const chartData = useMemo(() => {
+    const incMap: Record<number,number> = {};
+    const expMap: Record<number,number> = {};
+    incomeMonthly.forEach(r  => { incMap[r.month_num] = parseFloat(r.total); });
+    expenseMonthly.forEach(r => { expMap[r.month_num] = parseFloat(r.total); });
 
-  const incomeArray = Array.isArray(finance?.income) ? finance.income : [];
-  const expensesArray = Array.isArray(finance?.expenses) ? finance.expenses : [];
+    return MONTHS.map((name, idx) => ({
+      name,
+      income:  incMap[idx+1] ?? 0,
+      expense: expMap[idx+1] ?? 0,
+    }));
+  }, [incomeMonthly, expenseMonthly]);
 
-  const totalIncome = incomeArray.reduce((sum: number, i: any) => sum + parseFloat(i.amount), 0);
-  const totalExpenses = expensesArray.reduce((sum: number, e: any) => sum + parseFloat(e.amount), 0);
-  const balance = totalIncome - totalExpenses;
+  const maxVal = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1);
+
+  // Summary values
+  const totalIncome   = parseFloat(summary.total_income   ?? 0);
+  const totalExpenses = parseFloat(summary.total_expenses ?? 0);
+  const balance       = parseFloat(summary.balance        ?? 0);
+
+  if (loading) return (
+    <div className={styles.root}>
+      <style>{`@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
+      <div className={styles.loadingWrap}>
+        <div className={styles.loadingRing} />
+        <p className={styles.loadingText}>Loading your finances…</p>
+        <div className={styles.loadingDots}>
+          {[0,1,2].map(i => (
+            <span key={i} className={styles.loadingDot}
+              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-zinc-900">Finance</h1>
-        <p className="text-zinc-500 mt-2">Track your income and expenses.</p>
-      </div>
+    <div className={styles.root}>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-          <p className="text-sm font-medium text-zinc-500">Total Balance</p>
-          <h3 className={`text-3xl font-bold mt-2 ${balance >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-            ${balance.toFixed(2)}
-          </h3>
+      {saving && (
+        <div className={styles.savingOverlay}>
+          <div className={styles.savingCard}>
+            <div className={styles.savingRing} />
+            <p className={styles.savingText}>Saving…</p>
+            <p className={styles.savingSub}>Please wait a moment</p>
+          </div>
         </div>
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-          <p className="text-sm font-medium text-zinc-500">Total Income</p>
-          <h3 className="text-3xl font-bold mt-2 text-zinc-800">${totalIncome.toFixed(2)}</h3>
-        </div>
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-          <p className="text-sm font-medium text-zinc-500">Total Expenses</p>
-          <h3 className="text-3xl font-bold mt-2 text-zinc-800">${totalExpenses.toFixed(2)}</h3>
-        </div>
-      </div>
+      )}
 
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-        <div className="flex space-x-4 mb-6">
-          <button 
-            onClick={() => setActiveTab('expense')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === 'expense' ? 'bg-red-100 text-red-700' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'}`}
-          >
-            Add Expense
-          </button>
-          <button 
-            onClick={() => setActiveTab('income')}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${activeTab === 'income' ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'}`}
-          >
-            Add Income
-          </button>
+      <div className={styles.container}>
+
+        {/* ── Hero ── */}
+        <div className={styles.hero}>
+          <span className={styles.heroBadge}>Finance</span>
+          <h1 className={styles.heroTitle}>Your <em>money</em></h1>
+          <p className={styles.heroSub}>Track income, expenses, and stay on budget.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Amount ($)</label>
-              <input 
-                type="number" step="0.01"
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                value={formData.amount}
-                onChange={e => setFormData({...formData, amount: e.target.value})}
-                required
+        {/* ── Current Month Summary ── */}
+        <div className={styles.summaryGrid}>
+          <div className={`${styles.summaryCard} ${styles.summaryCardBalance}`}>
+            <p className={styles.summaryLabel}>Balance — {MONTH_NAMES[currentMonth-1]}</p>
+            <p className={`${styles.summaryAmount} ${
+              balance >= 0 ? styles.summaryAmountPositive : styles.summaryAmountNegative
+            }`}>
+              {balance >= 0 ? '+' : ''}${fmt(balance)}
+            </p>
+            <p className={styles.summaryMeta}>
+              {summary.income_count ?? 0} income · {summary.expense_count ?? 0} expenses
+            </p>
+          </div>
+          <div className={`${styles.summaryCard} ${styles.summaryCardIncome}`}>
+            <p className={styles.summaryLabel}>Income — {MONTH_NAMES[currentMonth-1]}</p>
+            <p className={`${styles.summaryAmount} ${styles.summaryAmountNeutral}`}>
+              +${fmt(totalIncome)}
+            </p>
+            <p className={styles.summaryMeta}>This month so far</p>
+          </div>
+          <div className={`${styles.summaryCard} ${styles.summaryCardExpense}`}>
+            <p className={styles.summaryLabel}>Expenses — {MONTH_NAMES[currentMonth-1]}</p>
+            <p className={`${styles.summaryAmount} ${styles.summaryAmountNegative}`}>
+              -${fmt(totalExpenses)}
+            </p>
+            <p className={styles.summaryMeta}>This month so far</p>
+          </div>
+        </div>
+
+        {/* ── Add Income / Expense ── */}
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle}>Add Transaction</h2>
+
+          <div className={styles.tabRow}>
+            <button
+              className={`${styles.tab} ${styles.tabExpense} ${activeTab==='expense' ? styles.tabActive:''}`}
+              onClick={() => setActiveTab('expense')}>
+              − Add Expense
+            </button>
+            <button
+              className={`${styles.tab} ${styles.tabIncome} ${activeTab==='income' ? styles.tabActive:''}`}
+              onClick={() => setActiveTab('income')}>
+              + Add Income
+            </button>
+          </div>
+
+          {error && <div className={styles.errorBanner}>{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+              <div>
+                <label className={styles.label}>Amount ($)</label>
+                <input
+                  type="number" step="0.01" min="0.01"
+                  className={styles.input}
+                  value={formData.amount}
+                  onChange={e => setFormData({ ...formData, amount: e.target.value })}
+                  placeholder="0.00"
+                  disabled={saving}
+                  required
+                />
+              </div>
+              <div>
+                <label className={styles.label}>
+                  {activeTab === 'income' ? 'Source' : 'Category'}
+                </label>
+                <input
+                  type="text"
+                  className={styles.input}
+                  value={formData.sourceOrCategory}
+                  onChange={e => setFormData({ ...formData, sourceOrCategory: e.target.value })}
+                  placeholder={activeTab === 'income' ? 'e.g. Salary, Freelance' : 'e.g. Food, Rent'}
+                  disabled={saving}
+                  required
+                />
+              </div>
+            </div>
+            <div style={{ marginBottom:20 }}>
+              <label className={styles.label}>Note <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>(optional)</span></label>
+              <input
+                type="text"
+                className={styles.input}
+                value={formData.note}
+                onChange={e => setFormData({ ...formData, note: e.target.value })}
+                placeholder="Add a note…"
+                disabled={saving}
               />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">
-                {activeTab === 'income' ? 'Source' : 'Category'}
-              </label>
-              <input 
-                type="text" 
-                className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                value={formData.sourceOrCategory}
-                onChange={e => setFormData({...formData, sourceOrCategory: e.target.value})}
-                required
-              />
+            <button
+              type="submit"
+              className={activeTab === 'income' ? styles.btnIncome : styles.btnExpense}
+              disabled={saving}
+            >
+              {saving
+                ? <><span className={styles.spinnerInline} /> Saving…</>
+                : activeTab === 'income' ? '✦ Save Income' : '✦ Save Expense'}
+            </button>
+          </form>
+        </div>
+
+        {/* ── Income vs Expense Chart ── */}
+        <div className={styles.card}>
+          <div style={{ display:'flex', justifyContent:'space-between',
+            alignItems:'center', marginBottom:4 }}>
+            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+              Income vs Expenses
+            </h2>
+            <div className={styles.yearRow} style={{ margin:0 }}>
+              <button className={styles.yearBtn}
+                onClick={() => setChartYear(y => y - 1)}>←</button>
+              <span className={styles.yearLabel}>{chartYear}</span>
+              <button
+                className={styles.yearBtn}
+                onClick={() => setChartYear(y => y + 1)}
+                disabled={chartYear >= currentYear}>→</button>
             </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Note (Optional)</label>
-            <input 
-              type="text" 
-              className="w-full p-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              value={formData.note}
-              onChange={e => setFormData({...formData, note: e.target.value})}
-            />
-          </div>
-          <button 
-            type="submit"
-            className={`px-4 py-2 text-white rounded-lg transition-colors font-medium ${activeTab === 'income' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}
-          >
-            Save {activeTab === 'income' ? 'Income' : 'Expense'}
-          </button>
-        </form>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-          <h2 className="text-xl font-semibold mb-4 text-zinc-800">Recent Expenses</h2>
-          <div className="space-y-3">
-            {expensesArray.length === 0 ? <p className="text-zinc-500">No expenses logged.</p> : 
-              expensesArray.map((e: any) => (
-                <div key={e.expense_id} className="flex justify-between items-center p-3 border border-zinc-100 rounded-lg bg-zinc-50">
-                  <div>
-                    <p className="font-medium text-zinc-800">{e.category}</p>
-                    <p className="text-xs text-zinc-500">{new Date(e.spent_at).toLocaleDateString()}</p>
-                  </div>
-                  <span className="font-semibold text-red-600">-${parseFloat(e.amount).toFixed(2)}</span>
-                </div>
-              ))
-            }
+          <div className={styles.chartLegend}>
+            <span>
+              <span className={styles.legendDot}
+                style={{ background:'#10b981' }} />
+              Income
+            </span>
+            <span>
+              <span className={styles.legendDot}
+                style={{ background:'#f43f5e' }} />
+              Expenses
+            </span>
           </div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-100">
-          <h2 className="text-xl font-semibold mb-4 text-zinc-800">Recent Income</h2>
-          <div className="space-y-3">
-            {incomeArray.length === 0 ? <p className="text-zinc-500">No income logged.</p> : 
-              incomeArray.map((i: any) => (
-                <div key={i.income_id} className="flex justify-between items-center p-3 border border-zinc-100 rounded-lg bg-zinc-50">
-                  <div>
-                    <p className="font-medium text-zinc-800">{i.source}</p>
-                    <p className="text-xs text-zinc-500">{new Date(i.received_at).toLocaleDateString()}</p>
-                  </div>
-                  <span className="font-semibold text-emerald-600">+${parseFloat(i.amount).toFixed(2)}</span>
+
+          {chartData.every(d => d.income === 0 && d.expense === 0) ? (
+            <p className={styles.emptyChart}>No data for {chartYear}.</p>
+          ) : (
+            <div className={styles.chartWrap}>
+              {/* Y axis */}
+              <div className={styles.chartYAxis}>
+                {[maxVal, maxVal*.75, maxVal*.5, maxVal*.25, 0].map((v,i) => (
+                  <span key={i} className={styles.chartYLabel}>
+                    ${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v.toFixed(0)}
+                  </span>
+                ))}
+              </div>
+
+              <div className={styles.chartArea}>
+                <div className={styles.barGroupRow}>
+                  {chartData.map((d, i) => (
+                    <div key={d.name} className={styles.barGroup}>
+                      <div className={styles.barTip}>
+                        {d.name}: +${fmt(d.income)} / -${fmt(d.expense)}
+                      </div>
+
+                      {/* Income bar */}
+                      <div
+                        className={styles.barSingle}
+                        style={{
+                          height: `${(d.income / maxVal) * 100}%`,
+                          minHeight: d.income > 0 ? 4 : 0,
+                          background: 'linear-gradient(180deg,#34d399,#10b981)',
+                          '--delay': `${i * 0.04}s`,
+                        } as React.CSSProperties}
+                      />
+
+                      {/* Expense bar */}
+                      <div
+                        className={styles.barSingle}
+                        style={{
+                          height: `${(d.expense / maxVal) * 100}%`,
+                          minHeight: d.expense > 0 ? 4 : 0,
+                          background: 'linear-gradient(180deg,#fb7185,#f43f5e)',
+                          '--delay': `${i * 0.04 + 0.02}s`,
+                        } as React.CSSProperties}
+                      />
+
+                      <span className={styles.barGroupLbl}>{d.name}</span>
+                    </div>
+                  ))}
                 </div>
-              ))
-            }
-          </div>
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* ── Expense Breakdown by Category ── */}
+        <div className={styles.card}>
+          <div style={{ display:'flex', justifyContent:'space-between',
+            alignItems:'center', marginBottom:20 }}>
+            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+              Expense Breakdown
+            </h2>
+            <select
+              className={styles.monthSelect}
+              value={catMonth}
+              onChange={e => setCatMonth(parseInt(e.target.value))}
+            >
+              {MONTH_NAMES.map((m, i) => (
+                <option key={m} value={i+1}>{m} {chartYear}</option>
+              ))}
+            </select>
+          </div>
+
+          {categories.length === 0 ? (
+            <p className={styles.emptyChart}>
+              No expenses in {MONTH_NAMES[catMonth-1]} {chartYear}.
+            </p>
+          ) : (
+            <div className={styles.catGrid}>
+              {categories.map((c, i) => (
+                <div key={i} className={styles.catRow}>
+                  <span className={styles.catLabel}>{c.cat_name}</span>
+                  <div className={styles.catBar}>
+                    <div
+                      className={styles.catBarFill}
+                      style={{ width:`${c.pct}%` }}
+                    />
+                  </div>
+                  <span className={styles.catPct}>{c.pct}%</span>
+                  <span className={styles.catAmt}>-${fmt(parseFloat(c.total))}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
       </div>
     </div>
   );

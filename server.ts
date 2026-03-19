@@ -1,3 +1,12 @@
+// ISSUES IN SLEEP LOGIC, WILL SEE LATER
+//
+//
+//
+
+
+
+
+
 import express from 'express';
 import cors from 'cors';
 import { createServer as createViteServer } from 'vite';
@@ -110,6 +119,64 @@ async function startServer() {
   });
 
   // Emergency Contacts
+  // PUT and DELETE must come BEFORE GET /:userId to avoid route conflicts
+  app.put('/api/emergency-contacts/:contact_id', async (req, res) => {
+    try {
+      const contact_id = parseInt(req.params.contact_id);
+      const { user_id, full_name, relationship, phone_number, blood_type, email, address } = req.body;
+      const result = await query(
+        `UPDATE emergency_contacts
+        SET full_name = $1, relationship = $2, phone_number = $3,
+            blood_type = $4, email = $5, address = $6
+        WHERE contact_id = $7 AND user_id = $8
+        RETURNING *`,
+        [full_name, relationship, phone_number, blood_type, email, address,
+        contact_id, parseInt(user_id)]
+      );
+      if (result.rowCount === 0)
+        return res.status(404).json({ error: 'Contact not found' });
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/emergency-contacts/:contact_id', async (req, res) => {
+    try {
+      const contact_id = parseInt(req.params.contact_id);
+      const { user_id } = req.body;
+      const result = await query(
+        `DELETE FROM emergency_contacts WHERE contact_id = $1 AND user_id = $2`,
+        [contact_id, parseInt(user_id)]
+      );
+      if (result.rowCount === 0)
+        return res.status(404).json({ error: 'Contact not found' });
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.post('/api/emergency-contacts', async (req, res) => {
+    try {
+      const { user_id, full_name, relationship, phone_number, blood_type, email, address } = req.body;
+      const result = await query(
+        `INSERT INTO emergency_contacts
+          (user_id, full_name, relationship, phone_number, blood_type, email, address)
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *`,
+        [user_id, full_name, relationship, phone_number, blood_type, email, address]
+      );
+      res.json({ success: true, contact_id: result.rows[0].contact_id });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET comes last — wildcard /:userId must be after specific routes
   app.get('/api/emergency-contacts/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -118,22 +185,6 @@ async function startServer() {
         [userId]
       );
       res.json(result.rows);
-    } catch (error) {
-      res.status(500).json({ error: 'Database error' });
-    }
-  });
-
-  app.post('/api/emergency-contacts', async (req, res) => {
-    try {
-      const { user_id, full_name, relationship, phone_number, blood_type, email, address } = req.body;
-      
-      const result = await query(
-        `INSERT INTO emergency_contacts (user_id, full_name, relationship, phone_number, blood_type, email, address) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING contact_id`,
-        [user_id, full_name, relationship, phone_number, blood_type, email, address]
-      );
-      
-      res.json({ success: true, contact_id: result.rows[0].contact_id });
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
@@ -355,62 +406,165 @@ async function startServer() {
   });
 
   // Sleep
+  // GET sleep logs using function
   app.get('/api/sleep/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
-      const result = await query('SELECT * FROM sleep WHERE user_id = $1 ORDER BY sleep_date DESC', [userId]);
+      const days = parseInt(req.query.days as string) || 30;
+      const result = await query(
+        `SELECT * FROM get_sleep_logs($1, $2)`,
+        [parseInt(userId), days]
+      );
       res.json(result.rows);
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  // GET sleep summary stats
+  app.get('/api/sleep-summary/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const days = parseInt(req.query.days as string) || 30;
+      const result = await query(
+        `SELECT * FROM get_sleep_summary($1, $2)`,
+        [parseInt(userId), days]
+      );
+      res.json(result.rows[0] ?? {});
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // POST new sleep log
   app.post('/api/sleep', async (req, res) => {
     try {
       const { user_id, start_time, end_time, quality_score, notes } = req.body;
-      await query(
-        'INSERT INTO sleep (user_id, start_time, end_time, quality_score, notes) VALUES ($1, $2, $3, $4, $5)',
+      const result = await query(
+        `INSERT INTO sleep (user_id, start_time, end_time, quality_score, notes)
+        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
         [user_id, start_time, end_time, quality_score, notes]
       );
-      res.json({ success: true });
+      res.json(result.rows[0]);
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  
   // Finance (Income & Expenses)
-  app.get('/api/finance/:userId', async (req, res) => {
+  // GET current month summary
+  app.get('/api/finance/summary/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
-      const incomeResult = await query('SELECT * FROM income WHERE user_id = $1 ORDER BY received_at DESC', [userId]);
-      const expenseResult = await query('SELECT * FROM expenses WHERE user_id = $1 ORDER BY spent_at DESC', [userId]);
-      res.json({ income: incomeResult.rows, expenses: expenseResult.rows });
+      const result = await query(
+        `SELECT * FROM get_current_month_summary($1)`,
+        [parseInt(userId)]
+      );
+      res.json(result.rows[0] ?? {});
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  // GET monthly income for year
+  app.get('/api/finance/income-monthly/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const year = parseInt(req.query.year as string) || new Date().getFullYear();
+      const result = await query(
+        `SELECT * FROM get_monthly_income($1, $2)`,
+        [parseInt(userId), year]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET monthly expenses for year
+  app.get('/api/finance/expenses-monthly/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const year = parseInt(req.query.year as string) || new Date().getFullYear();
+      const result = await query(
+        `SELECT * FROM get_monthly_expenses($1, $2)`,
+        [parseInt(userId), year]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // GET expense breakdown by category
+  app.get('/api/finance/category/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const year  = parseInt(req.query.year  as string) || new Date().getFullYear();
+      const month = parseInt(req.query.month as string) || new Date().getMonth() + 1;
+      const result = await query(
+        `SELECT * FROM get_expense_by_category($1, $2, $3)`,
+        [parseInt(userId), year, month]
+      );
+      res.json(result.rows);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // POST income
   app.post('/api/income', async (req, res) => {
     try {
       const { user_id, amount, source, note } = req.body;
-      await query(
-        'INSERT INTO income (user_id, amount, source, note) VALUES ($1, $2, $3, $4)',
+      const result = await query(
+        `INSERT INTO income (user_id, amount, source, note)
+        VALUES ($1, $2, $3, $4) RETURNING *`,
         [user_id, amount, source, note]
       );
-      res.json({ success: true });
-    } catch (error) {
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      console.error(error);
+      if (error.message?.includes('greater than zero'))
+        return res.status(400).json({ error: 'Amount must be greater than zero' });
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  // POST expense
   app.post('/api/expenses', async (req, res) => {
     try {
       const { user_id, amount, category, note } = req.body;
-      await query(
-        'INSERT INTO expenses (user_id, amount, category, note) VALUES ($1, $2, $3, $4)',
+      const result = await query(
+        `INSERT INTO expenses (user_id, amount, category, note)
+        VALUES ($1, $2, $3, $4) RETURNING *`,
         [user_id, amount, category, note]
       );
-      res.json({ success: true });
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      console.error(error);
+      if (error.message?.includes('greater than zero'))
+        return res.status(400).json({ error: 'Amount must be greater than zero' });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Keep old route for backward compat but use summary function
+  app.get('/api/finance/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const [incomeRes, expenseRes] = await Promise.all([
+        query('SELECT * FROM income WHERE user_id = $1 ORDER BY received_at DESC LIMIT 50', [userId]),
+        query('SELECT * FROM expenses WHERE user_id = $1 ORDER BY spent_at DESC LIMIT 50', [userId])
+      ]);
+      res.json({ income: incomeRes.rows, expenses: expenseRes.rows });
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
     }
