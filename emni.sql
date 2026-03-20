@@ -56,3 +56,4 @@
 -- 555
 -- ALTER TABLE organizes DROP CONSTRAINT organizes_pkey;
 -- ALTER TABLE organizes ADD COLUMN id SERIAL PRIMARY KEY;
+

@@ -193,7 +193,9 @@ async function startServer() {
   // Medicines & Takes
   app.get('/api/medicines', async (req, res) => {
     try {
-      const result = await query('SELECT * FROM medicine ORDER BY medicine_name ASC');
+      const result = await query(
+        'SELECT * FROM medicine ORDER BY medicine_name ASC'
+      );
       res.json(result.rows);
     } catch (error) {
       res.status(500).json({ error: 'Database error' });
@@ -204,39 +206,82 @@ async function startServer() {
     try {
       const { userId } = req.params;
       const result = await query(
-        `SELECT m.*, t.frequency, t.dosage, t.start_date, t.end_date, t.reminder_time, t.prescribed_by 
-         FROM medicine m 
-         JOIN takes t ON m.medicine_id = t.medicine_id 
-         WHERE t.user_id = $1
-         ORDER BY t.start_date DESC`,
-        [userId]
+        'SELECT * FROM get_user_medicines($1)',
+        [parseInt(userId)]
       );
       res.json(result.rows);
     } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });
 
   app.post('/api/takes', async (req, res) => {
     try {
-      const { user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by } = req.body;
-      
+      const {
+        user_id, medicine_id, frequency, dosage,
+        start_date, end_date, reminder_time, prescribed_by
+      } = req.body;
       await query(
-        `INSERT INTO takes (user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by) 
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
-         ON CONFLICT (user_id, medicine_id, start_date) 
-         DO UPDATE SET frequency = $3, dosage = $4, end_date = $6, reminder_time = $7, prescribed_by = $8`,
-        [user_id, medicine_id, frequency, dosage, start_date, end_date, reminder_time, prescribed_by]
+        `INSERT INTO takes
+          (user_id, medicine_id, frequency, dosage,
+            start_date, end_date, reminder_time, prescribed_by)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [
+          user_id, medicine_id, frequency, dosage,
+          start_date,
+          end_date      || null,
+          reminder_time || null,
+          prescribed_by || null
+        ]
       );
-      
-      res.json({ success: true, medicine_id });
-    } catch (error) {
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.message ?? '';
+      if (msg.includes('format'))
+        return res.status(400).json({ error: msg });
+      if (msg.includes('after start'))
+        return res.status(400).json({ error: msg });
+      if (msg.includes('active course'))
+        return res.status(400).json({ error: msg });
       res.status(500).json({ error: 'Database error' });
     }
   });
 
+  app.patch('/api/takes/dose/:userId/:medicineId', async (req, res) => {
+    try {
+      const { userId, medicineId } = req.params;
+      await query(
+        'CALL mark_dose_taken($1::INT, $2::INT)',
+        [parseInt(userId), parseInt(medicineId)]
+      );
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error(error);
+      const msg = error.message ?? '';
+      if (msg.includes('already taken'))
+        return res.status(400).json({ error: msg });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.patch('/api/takes/complete/:userId/:medicineId', async (req, res) => {
+    try {
+      const { userId, medicineId } = req.params;
+      await query(
+        'CALL mark_medicine_complete($1::INT, $2::INT)',
+        [parseInt(userId), parseInt(medicineId)]
+      );
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+  
+
   // Classes & Organizes
-  // GET all available courses
   app.get('/api/classes', async (req, res) => {
     try {
       const result = await query(
