@@ -118,6 +118,43 @@ async function startServer() {
     }
   });
 
+
+  app.put('/api/user', authenticateToken, async (req: any, res: any) => {
+    try {
+      const { first_name, last_name, phone_number } = req.body;
+      const result = await query(
+        'UPDATE users SET first_name = $1, last_name = $2, phone_number = $3 WHERE user_id = $4 RETURNING user_id, username, email, first_name, last_name, phone_number, created_at',
+        [first_name, last_name, phone_number, req.user.user_id]
+      );
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
+      res.json(result.rows[0]);
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.put('/api/user/password', authenticateToken, async (req: any, res: any) => {
+    try {
+      const { current_password, new_password } = req.body;
+      
+      const userResult = await query('SELECT password_hash FROM users WHERE user_id = $1', [req.user.user_id]);
+      if (userResult.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+      
+      const validPassword = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
+      if (!validPassword) return res.status(401).json({ error: 'Invalid current password' });
+      
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(new_password, salt);
+      
+      await query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [hashedPassword, req.user.user_id]);
+      res.json({ message: 'Password updated successfully' });
+    } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
   // Emergency Contacts
   // PUT and DELETE must come BEFORE GET /:userId to avoid route conflicts
   app.put('/api/emergency-contacts/:contact_id', async (req, res) => {

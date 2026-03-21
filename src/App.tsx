@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Smile, Moon, Dumbbell, DollarSign, Film, Target, Menu, X, Activity, LogOut, BookOpen, Phone, Pill } from 'lucide-react';
+import { LayoutDashboard, Smile, Moon, Dumbbell, DollarSign, Film, Target, Menu, X, Activity, LogOut, BookOpen, Phone, Pill, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 // Pages
@@ -15,8 +15,10 @@ import EmergencyContacts from './pages/EmergencyContacts';
 import Medicines from './pages/Medicines';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import Profile from './pages/Profile';
 
-function Sidebar({ onLogout }: { onLogout: () => void }) {
+
+function Sidebar({ user, onLogout }: { user: any, onLogout: () => void }) {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -73,7 +75,20 @@ function Sidebar({ onLogout }: { onLogout: () => void }) {
             );
           })}
         </nav>
-        <div className="w-full p-4 border-t border-zinc-800 shrink-0">
+        <div className="w-full p-4 border-t border-zinc-800 shrink-0 space-y-2">
+          <Link
+            to="/profile"
+            onClick={() => setIsOpen(false)}
+            className="flex items-center w-full px-4 py-3 text-zinc-300 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors group"
+          >
+            <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold mr-3 shrink-0">
+              {user?.username?.charAt(0).toUpperCase() || <User size={16} />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate">{user?.username}</p>
+              <p className="text-xs text-zinc-500 truncate group-hover:text-zinc-400">{user?.email}</p>
+            </div>
+          </Link>
           <button
             onClick={onLogout}
             className="flex items-center w-full px-4 py-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
@@ -142,7 +157,7 @@ export default function App() {
         </Routes>
       ) : (
         <div className="flex h-screen bg-zinc-50 font-sans text-zinc-900">
-          <Sidebar onLogout={handleLogout} />
+            <Sidebar user={user} onLogout={handleLogout} />
           <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
             <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-zinc-200 lg:hidden">
               <div className="w-8"></div> {/* Spacer for mobile menu button */}
@@ -160,6 +175,7 @@ export default function App() {
                 <Route path="/classes" element={<Classes user={user} />} />
                 <Route path="/medicines" element={<Medicines user={user} />} />
                 <Route path="/contacts" element={<EmergencyContacts user={user} />} />
+                <Route path="/profile" element={<Profile user={user} onUpdateUser={setUser} />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
