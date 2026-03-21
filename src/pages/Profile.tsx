@@ -197,7 +197,7 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={1}
                 value={passwordData.new_password}
                 onChange={(e) => setPasswordData({ ...passwordData, new_password: e.target.value })}
                 className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
@@ -208,7 +208,7 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={1}
                 value={passwordData.confirm_password}
                 onChange={(e) => setPasswordData({ ...passwordData, confirm_password: e.target.value })}
                 className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-colors"
