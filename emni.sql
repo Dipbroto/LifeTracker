@@ -57,3 +57,6 @@
 -- ALTER TABLE organizes DROP CONSTRAINT organizes_pkey;
 -- ALTER TABLE organizes ADD COLUMN id SERIAL PRIMARY KEY;
 
+
+-- 6 
+-- ALTER TABLE watches ADD COLUMN watched_date DATE;

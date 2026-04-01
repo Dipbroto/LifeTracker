@@ -331,7 +331,6 @@ export default function Medicines({ user }: { user: any }) {
                 <input type="text" className={styles.input}
                   value={formData.prescribed_by}
                   onChange={e => setFormData({ ...formData, prescribed_by: e.target.value })}
-                  placeholder="e.g. Dr. Smith"
                   disabled={saving} />
               </div>
 
@@ -345,7 +344,6 @@ export default function Medicines({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Medicine List ── */}
         <div className={styles.card}>
           <div style={{ display:'flex', justifyContent:'space-between',
             alignItems:'center', marginBottom:20 }}>
@@ -430,7 +428,6 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       </div>
 
-                      {/* Duration */}
                       <div className={styles.medRow}>
                         <span className={styles.medRowLabel}>Duration</span>
                         <span className={styles.medRowValue} style={{ fontSize:12 }}>

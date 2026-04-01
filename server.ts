@@ -415,15 +415,18 @@ async function startServer() {
   app.patch('/api/watches/update/:watch_id', async (req, res) => {
     try {
       const watch_id = parseInt(req.params.watch_id);
-      const { status, user_id } = req.body;
+      const { status, user_id, watched_date, added_date } = req.body;
 
       const result = await query(
         `UPDATE watches
-        SET status = $1
-        WHERE user_id = $2 AND watch_id = $3
+        SET status = $1, watched_date = $2, added_date = $3
+        WHERE user_id = $4 AND watch_id = $5
         RETURNING *`,
-        [status, parseInt(user_id), watch_id]
+        [status, watched_date, added_date, parseInt(user_id), watch_id]
       );
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: 'Watch not found' });
+      }
       res.json(result.rows[0]);
     } catch (error) {
       console.error(error);
@@ -435,7 +438,8 @@ async function startServer() {
     try {
       const { userId } = req.params;
       const result = await query(
-        `SELECT m.*, w.status, w.added_date 
+        `SELECT m.watch_id, m.title, m.genre, m.release_year, m.imdb_rating, m.duration_minutes, 
+                w.status, w.added_date, w.watched_date
          FROM movies m 
          JOIN watches w ON m.watch_id = w.watch_id 
          WHERE w.user_id = $1`,
@@ -449,16 +453,17 @@ async function startServer() {
 
   app.post('/api/watches', async (req, res) => {
     try {
-      const { user_id, watch_id, status } = req.body;
-      
-      // Insert watch
-      await query(
-        'INSERT INTO watches (user_id, watch_id, status) VALUES ($1, $2, $3) ON CONFLICT (user_id, watch_id) DO UPDATE SET status = $3, added_date = CURRENT_DATE',
-        [user_id, watch_id, status]
+      const { user_id, watch_id, status, watched_date } = req.body;
+      const result = await query(
+        `INSERT INTO watches (user_id, watch_id, status, added_date, watched_date)
+        VALUES ($1, $2, $3, CURRENT_DATE, $4)
+        RETURNING *`,
+        [user_id, watch_id, status, watched_date ?? null]
       );
       
-      res.json({ success: true, watch_id });
+      res.json({ success: true, watch_id, data: result.rows[0] });
     } catch (error) {
+      console.error('Error adding watch:', error);
       res.status(500).json({ error: 'Database error' });
     }
   });

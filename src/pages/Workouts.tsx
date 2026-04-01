@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/workouts.module.css';
 
-type RangeKey  = '7d' | '15d' | '30d';
+type RangeKey  = '7d' | '15d' | '30d' | '100d';
 type ChartMode = 'duration' | 'weight' | 'reps';
 
 export default function Workouts({ user }: { user: any }) {
@@ -34,7 +34,7 @@ export default function Workouts({ user }: { user: any }) {
   }, [range, selectedWorkoutId]);
 
   const buildChartUrl = (workoutId: string, currentRange: RangeKey) => {
-    const days = currentRange === '7d' ? 7 : currentRange === '15d' ? 15 : 30;
+    const days = currentRange === '7d' ? 7 : currentRange === '15d' ? 15 : currentRange === '30d' ? 30 : 100;
     const wid  = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
     return `/api/workout-chart/${user.user_id}?days=${days}${wid}`;
   };
@@ -98,10 +98,13 @@ export default function Workouts({ user }: { user: any }) {
   };
 
   const chartValues = useMemo(() =>
-    chartData.map(d => ({
-      label: new Date(d.chart_date).toLocaleDateString('en-US', {
-        month:'short', day:'numeric'
-      }),
+    chartData.map((d, i) => ({
+      label: range === '100d' 
+        ? `${i + 1}`
+        : new Date(d.chart_date).toLocaleDateString('en-US', {
+          month:'short', day:'numeric'
+        }),
+      dayNumber: i + 1,
       value: chartMode === 'duration'
         ? (d.total_duration ?? 0)
         : chartMode === 'weight'
@@ -116,7 +119,7 @@ export default function Workouts({ user }: { user: any }) {
         : `${d.total_reps} reps · ${d.session_count} session${d.session_count!==1?'s':''}`
       : 'No session',
     })),
-  [chartData, chartMode]);
+  [chartData, chartMode, range]);
 
   const maxVal = Math.max(...chartValues.map(d => d.value), 1);
 
@@ -319,11 +322,11 @@ export default function Workouts({ user }: { user: any }) {
               )}
             </h2>
             <div className={styles.rangeRow}>
-              {(['7d','15d','30d'] as RangeKey[]).map(r => (
+              {(['7d','15d','30d','100d'] as RangeKey[]).map(r => (
                 <button key={r}
                   className={`${styles.rangeBtn} ${range===r ? styles.rangeBtnActive:''}`}
                   onClick={() => setRange(r)}>
-                  {r === '7d' ? '7D' : r === '15d' ? '15D' : '30D'}
+                  {r === '7d' ? '7D' : r === '15d' ? '15D' : r === '30d' ? '30d' : '100d'}
                 </button>
               ))}
             </div>
@@ -402,9 +405,10 @@ export default function Workouts({ user }: { user: any }) {
                         />
                         {(range === '7d' ||
                           (range === '15d' && i % 2 === 0) ||
-                          (range === '30d' && i % 5 === 0)) && (
+                          (range === '30d' && i % 5 === 0) || 
+                          (range === '100d' && i % 10 === 0)) && (
                           <span className={styles.barLbl}>
-                            {d.label.split(' ')[1]}
+                            {range === '100d' ? d.label : d.label.split(' ')[1]}
                           </span>
                         )}
                       </div>

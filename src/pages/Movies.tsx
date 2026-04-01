@@ -57,30 +57,45 @@ export default function Movies({ user }: { user: any }) {
       await fetch('/api/watches', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id, ...formData })
+        body: JSON.stringify({
+          user_id: user.user_id,
+          ...formData,
+          watched_date: formData.status === 'Watched'
+            ? new Date().toISOString().split('T')[0]
+            : null
+        })
       });
       await fetchData();
     } catch (e) { console.error(e); }
-    finally { setSaving(false); } 
+    finally { setSaving(false); }
   };
 
   const handleStatusChange = async (newStatus: string) => {
     if (!selectedMovie) return;
-    // console.log('selectedMovie full object:', JSON.stringify(selectedMovie)); // ← ADD THIS
-    // console.log('watch_id being sent:', selectedMovie.watch_id);
-    // console.log('user_id being sent:', user.user_id);
     setSaving(true);
-    setSelectedMovie(null);
     try {
       const response = await fetch(`/api/watches/update/${selectedMovie.watch_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus, user_id: user.user_id })
+        body: JSON.stringify({ 
+          status: newStatus, 
+          user_id: user.user_id,
+          added_date: selectedMovie.added_date,
+          watched_date: newStatus === 'Watched'
+              ? new Date().toISOString().split('T')[0]
+              : null
+         })
       });
-      const data = await response.json();
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Failed to update watch status:', errorData);
+      }
       await fetchData();
-    } catch (e) { console.error(e); }
-    finally { setSaving(false); }
+    } catch (e) { console.error('Error updating watch:', e); }
+    finally { 
+      setSaving(false);
+      setSelectedMovie(null);
+    }
   };
 
   const allCatalogGenres = useMemo(() => {
@@ -99,7 +114,6 @@ export default function Movies({ user }: { user: any }) {
     });
   }, [moviesList, catalogSearch, catalogGenre, catalogMinRating]);
 
-  // ── Keep form watch_id in sync when catalog filter changes ──
   useEffect(() => {
     if (filteredCatalog.length > 0)
       setFormData(prev => ({ ...prev, watch_id: filteredCatalog[0].watch_id.toString() }));
@@ -109,7 +123,6 @@ export default function Movies({ user }: { user: any }) {
     return filter === 'All' ? watches : watches.filter(w => w.status === filter);
   }, [watches, filter]);
 
-  // ── Timeline: watched movies grouped by added_date ───────
   const timelineData = useMemo(() => {
     const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
     const map: Record<string, number> = {};
@@ -121,14 +134,16 @@ export default function Movies({ user }: { user: any }) {
       map[key] = 0;
     }
 
-    // Only count entries with status = Watched within the date range
     watches
-      .filter(w => w.status === 'Watched' && w.added_date)
+      .filter(w => w.status === 'Watched')
       .forEach(w => {
-        const key = new Date(w.added_date).toLocaleDateString('en-US', {
-          month:'short', day:'numeric'
-        });
-        if (key in map) map[key]++;
+        const dateToUse = w.watched_date || w.added_date;
+        if (dateToUse) {
+          const key = new Date(dateToUse).toLocaleDateString('en-US', {
+            month:'short', day:'numeric'
+          });
+          if (key in map) map[key]++;
+        }
       });
 
     return Object.entries(map).map(([date, count]) => ({ date, count }));
@@ -180,25 +195,35 @@ export default function Movies({ user }: { user: any }) {
               {selectedMovie.release_year && `${selectedMovie.release_year} · `}
               {selectedMovie.imdb_rating && `⭐ ${selectedMovie.imdb_rating}/10`}
             </p>
-            <div className={styles.modalActions}>
-              {MODAL_ACTIONS.map(action => (
-                <button key={action.status}
-                  className={`${styles.modalAction} ${
-                    selectedMovie.status === action.status ? styles.modalActionActive : ''
-                  }`}
-                  style={{ '--action-color': action.color } as React.CSSProperties}
-                  onClick={() => handleStatusChange(action.status)}>
-                  <span className={styles.modalActionIcon}>{action.icon}</span>
-                  <span>{action.label}</span>
-                  {selectedMovie.status === action.status && (
-                    <span style={{ marginLeft:'auto', fontSize:11,
-                      color:action.color, opacity:.8 }}>Current</span>
-                  )}
-                </button>
-              ))}
-            </div>
+            
+            {selectedMovie.status === 'Watched' ? (
+              <div style={{ padding:'16px 0', textAlign:'center' }}>
+                <p style={{ fontSize:16, color:'#62cb79', margin:'12px 0' }}>
+                  This movie is already marked as watched.
+                </p>
+              </div>
+            ) : (
+              <div className={styles.modalActions}>
+                {MODAL_ACTIONS.map(action => (
+                  <button key={action.status}
+                    className={`${styles.modalAction} ${
+                      selectedMovie.status === action.status ? styles.modalActionActive : ''
+                    }`}
+                    style={{ '--action-color': action.color } as React.CSSProperties}
+                    onClick={() => handleStatusChange(action.status)}>
+                    <span className={styles.modalActionIcon}>{action.icon}</span>
+                    <span>{action.label}</span>
+                    {selectedMovie.status === action.status && (
+                      <span style={{ marginLeft:'auto', fontSize:11,
+                        color:action.color, opacity:.8 }}>Current</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            
             <button className={styles.modalClose}
-              onClick={() => setSelectedMovie(null)}>Cancel</button>
+              onClick={() => setSelectedMovie(null)}>Close</button>
           </div>
         </div>
       )}
