@@ -4,11 +4,11 @@ import styles from '../styles/dashboard.module.css';
 
 export default function Dashboard({ user }: { user: any }) {
   const [stats, setStats] = useState<any>({
-    moods:       [],
-    sleep:       [],
-    finance:     {},
+    moods: [],
+    sleep: [],
+    finance: {},
     financeList: { income: [], expenses: [] },
-    workouts:    []
+    workouts: []
   });
   const [loading, setLoading] = useState(true);
 
@@ -22,18 +22,18 @@ export default function Dashboard({ user }: { user: any }) {
     ]).then(([moods, sleep, financeSummary, financeList, workouts]) => {
       setStats({ moods, sleep, finance: financeSummary, financeList, workouts });
     }).catch(console.error)
-    .finally(() => setLoading(false));
+      .finally(() => setLoading(false));
   }, [user.user_id]);
 
-  const recentMood    = Array.isArray(stats.moods)    ? stats.moods[0]    : undefined;
-  const recentSleep   = Array.isArray(stats.sleep)    ? stats.sleep[0]    : undefined;
-  const workoutsArray = Array.isArray(stats.workouts) ? stats.workouts    : [];
+  const recentMood = Array.isArray(stats.moods) ? stats.moods[0] : undefined;
+  const recentSleep = Array.isArray(stats.sleep) ? stats.sleep[0] : undefined;
+  const workoutsArray = Array.isArray(stats.workouts) ? stats.workouts : [];
   const recentWorkout = workoutsArray[0];
   const expensesArray = Array.isArray(stats.financeList?.expenses)
     ? stats.financeList.expenses : [];
 
-  const balance       = parseFloat(stats.finance?.balance        ?? 0);
-  const totalIncome   = parseFloat(stats.finance?.total_income   ?? 0);
+  const balance = parseFloat(stats.finance?.balance ?? 0);
+  const totalIncome = parseFloat(stats.finance?.total_income ?? 0);
   const totalExpenses = parseFloat(stats.finance?.total_expenses ?? 0);
 
   const currentMonthLabel = new Date().toLocaleString('en-US', {
@@ -46,18 +46,24 @@ export default function Dashboard({ user }: { user: any }) {
   if (loading) return (
     <div className={styles.root}>
       <style>{`@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
-        justifyContent:'center', minHeight:'60vh', gap:20,
-        animation:'fadeInUp .4s ease both' }}>
-        <div style={{ width:52, height:52, borderRadius:'50%',
-          border:'3px solid rgba(99,102,241,.2)', borderTopColor:'#818cf8',
-          animation:'spin .85s linear infinite' }} />
-        <p style={{ fontSize:15, color:'#64748b', margin:0 }}>Loading your dashboard…</p>
-        <div style={{ display:'flex', gap:6 }}>
-          {[0,1,2].map(i => (
-            <span key={i} style={{ width:6, height:6, borderRadius:'50%',
-              background:'#818cf8', display:'block',
-              animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', minHeight: '60vh', gap: 20,
+        animation: 'fadeInUp .4s ease both'
+      }}>
+        <div style={{
+          width: 52, height: 52, borderRadius: '50%',
+          border: '3px solid rgba(99,102,241,.2)', borderTopColor: '#818cf8',
+          animation: 'spin .85s linear infinite'
+        }} />
+        <p style={{ fontSize: 15, color: '#64748b', margin: 0 }}>Loading your dashboard…</p>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {[0, 1, 2].map(i => (
+            <span key={i} style={{
+              width: 6, height: 6, borderRadius: '50%',
+              background: '#818cf8', display: 'block',
+              animation: `dot 1.2s ease-in-out ${i * .2}s infinite`
+            }} />
           ))}
         </div>
       </div>
@@ -176,7 +182,7 @@ export default function Dashboard({ user }: { user: any }) {
                     <p className={styles.activityName}>{w.workout_name}</p>
                     <p className={styles.activityDate}>
                       {new Date(w.workout_date).toLocaleDateString('en-US', {
-                        weekday:'short', month:'short', day:'numeric'
+                        weekday: 'short', month: 'short', day: 'numeric'
                       })}
                     </p>
                   </div>
@@ -200,7 +206,7 @@ export default function Dashboard({ user }: { user: any }) {
                     <p className={styles.activityName}>{e.category}</p>
                     <p className={styles.activityDate}>
                       {new Date(e.spent_at).toLocaleDateString('en-US', {
-                        weekday:'short', month:'short', day:'numeric'
+                        weekday: 'short', month: 'short', day: 'numeric'
                       })}
                     </p>
                   </div>

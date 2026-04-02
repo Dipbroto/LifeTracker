@@ -1,15 +1,11 @@
--- Drop existing functions first
 DROP FUNCTION IF EXISTS get_monthly_income(INT, INT);
 DROP FUNCTION IF EXISTS get_monthly_expenses(INT, INT);
 DROP FUNCTION IF EXISTS get_current_month_summary(INT);
 DROP FUNCTION IF EXISTS get_expense_by_category(INT, INT, INT);
-
--- Drop existing triggers and trigger functions
 DROP TRIGGER IF EXISTS trg_income_positive ON income;
 DROP TRIGGER IF EXISTS trg_expense_positive ON expenses;
 DROP FUNCTION IF EXISTS check_positive_amount();
 
--- ── Function 1: Monthly income for a year ──────────────────
 CREATE OR REPLACE FUNCTION get_monthly_income(p_user_id INT, p_year INT)
 RETURNS TABLE (month_num INT, month_name TEXT, total NUMERIC) AS $$
 BEGIN
@@ -26,7 +22,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 2: Monthly expenses for a year ────────────────
 CREATE OR REPLACE FUNCTION get_monthly_expenses(p_user_id INT, p_year INT)
 RETURNS TABLE (month_num INT, month_name TEXT, total NUMERIC) AS $$
 BEGIN
@@ -43,7 +38,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 3: Current month summary ─────────────────────
 CREATE OR REPLACE FUNCTION get_current_month_summary(p_user_id INT)
 RETURNS TABLE (
   total_income   NUMERIC,
@@ -82,7 +76,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 4: Expense breakdown by category ──────────────
 CREATE OR REPLACE FUNCTION get_expense_by_category(p_user_id INT, p_year INT, p_month INT)
 RETURNS TABLE (cat_name VARCHAR, total NUMERIC, pct NUMERIC) AS $$
 BEGIN

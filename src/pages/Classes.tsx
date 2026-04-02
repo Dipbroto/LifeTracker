@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/classes.module.css';
 
-const DAYS  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const HOURS = Array.from({ length: 10 }, (_, i) => i + 8);
 
 const TYPE_CLASS: Record<string, string> = {
-  Lecture:  styles.typeLecture,
-  Lab:      styles.typeLab,
+  Lecture: styles.typeLecture,
+  Lab: styles.typeLab,
   Tutorial: styles.typeTutorial,
 };
 
@@ -14,45 +14,45 @@ function fmtTime(t: string): string {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
   const ampm = h >= 12 ? 'PM' : 'AM';
-  const hr   = h % 12 === 0 ? 12 : h % 12;
-  return `${hr}:${String(m).padStart(2,'0')} ${ampm}`;
+  const hr = h % 12 === 0 ? 12 : h % 12;
+  return `${hr}:${String(m).padStart(2, '0')} ${ampm}`;
 }
 
 type Slot = {
-  id:           number;
-  class_id:     number;
-  course_name:  string;
-  course_code:  string;
-  class_type:   string;
-  room_number:  string;
-  building_name:string;
-  instructor:   string;
-  class_day:    string;
-  start_time:   string;
-  end_time:     string;
-  semester:     string;
+  id: number;
+  class_id: number;
+  course_name: string;
+  course_code: string;
+  class_type: string;
+  room_number: string;
+  building_name: string;
+  instructor: string;
+  class_day: string;
+  start_time: string;
+  end_time: string;
+  semester: string;
 };
 
 export default function Classes({ user }: { user: any }) {
   const [classesList, setClassesList] = useState<any[]>([]);
-  const [routine, setRoutine]         = useState<Slot[]>([]);
-  const [semesters, setSemesters]     = useState<string[]>([]);
-  const [activeSem, setActiveSem]     = useState('');
-  const [newSem, setNewSem]           = useState('');
-  const [semError, setSemError]       = useState('');
-  const [loading, setLoading]         = useState(true);
-  const [saving, setSaving]           = useState(false);
-  const [modalError, setModalError]   = useState('');
+  const [routine, setRoutine] = useState<Slot[]>([]);
+  const [semesters, setSemesters] = useState<string[]>([]);
+  const [activeSem, setActiveSem] = useState('');
+  const [newSem, setNewSem] = useState('');
+  const [semError, setSemError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
 
   const [modal, setModal] = useState<{
-    open:     boolean;
-    day:      string;
-    hour:     number;
+    open: boolean;
+    day: string;
+    hour: number;
     existing: Slot | null;
-  }>({ open:false, day:'', hour:8, existing:null });
+  }>({ open: false, day: '', hour: 8, existing: null });
 
   const [form, setForm] = useState({
-    class_id:   '',
+    class_id: '',
     instructor: '',
   });
 
@@ -69,7 +69,7 @@ export default function Classes({ user }: { user: any }) {
         fetch(`/api/semesters/${user.user_id}`)
       ]);
       const classes = await classesRes.json();
-      const sems    = await semRes.json();
+      const sems = await semRes.json();
       setClassesList(Array.isArray(classes) ? classes : []);
       setSemesters(Array.isArray(sems) ? sems : []);
       if (Array.isArray(sems) && sems.length > 0) setActiveSem(sems[0]);
@@ -79,7 +79,7 @@ export default function Classes({ user }: { user: any }) {
 
   const fetchRoutine = async (sem: string) => {
     try {
-      const res  = await fetch(
+      const res = await fetch(
         `/api/organizes/${user.user_id}?semester=${encodeURIComponent(sem)}`
       );
       const data = await res.json();
@@ -100,7 +100,6 @@ export default function Classes({ user }: { user: any }) {
     setNewSem('');
   };
 
-  // ── Build map: day → hour → array of slots ───────────────
   const slotMap = useMemo(() => {
     const map: Record<string, Record<number, Slot[]>> = {};
     DAYS.forEach(d => { map[d] = {}; });
@@ -114,22 +113,22 @@ export default function Classes({ user }: { user: any }) {
 
   const openModal = (day: string, hour: number, existing: Slot | null = null) => {
     setModalError('');
-    setModal({ open:true, day, hour, existing });
+    setModal({ open: true, day, hour, existing });
     if (existing) {
       setForm({
-        class_id:   existing.class_id.toString(),
+        class_id: existing.class_id.toString(),
         instructor: existing.instructor ?? '',
       });
     } else {
       setForm({
-        class_id:   classesList[0]?.class_id.toString() ?? '',
+        class_id: classesList[0]?.class_id.toString() ?? '',
         instructor: '',
       });
     }
   };
 
   const closeModal = () => {
-    setModal({ open:false, day:'', hour:8, existing:null });
+    setModal({ open: false, day: '', hour: 8, existing: null });
     setModalError('');
   };
 
@@ -139,23 +138,23 @@ export default function Classes({ user }: { user: any }) {
       setModalError('Please select a course.');
       return;
     }
-    const h         = String(modal.hour).padStart(2,'0');
-    const h1        = String(modal.hour + 1).padStart(2,'0');
+    const h = String(modal.hour).padStart(2, '0');
+    const h1 = String(modal.hour + 1).padStart(2, '0');
     const startTime = `${h}:00`;
-    const endTime   = `${h1}:00`;
+    const endTime = `${h1}:00`;
     setSaving(true);
     try {
       const res = await fetch('/api/organizes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          user_id:    user.user_id,
-          class_id:   parseInt(form.class_id),
+          user_id: user.user_id,
+          class_id: parseInt(form.class_id),
           instructor: form.instructor || null,
-          class_day:  modal.day,
+          class_day: modal.day,
           start_time: startTime,
-          end_time:   endTime,
-          semester:   activeSem,
+          end_time: endTime,
+          semester: activeSem,
         })
       });
       const data = await res.json();
@@ -201,9 +200,9 @@ export default function Classes({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your routine…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -238,18 +237,20 @@ export default function Classes({ user }: { user: any }) {
             <div className={styles.modalGrid}>
 
               {/* Assigned time info */}
-              <div style={{ gridColumn:'1/-1', padding:'10px 14px',
-                background:'#f1f0fe', borderRadius:10, marginBottom:4 }}>
-                <span style={{ fontSize:12, color:'#4f46e5', fontWeight:500 }}>
+              <div style={{
+                gridColumn: '1/-1', padding: '10px 14px',
+                background: '#f1f0fe', borderRadius: 10, marginBottom: 4
+              }}>
+                <span style={{ fontSize: 12, color: '#4f46e5', fontWeight: 500 }}>
                   📅 {modal.day} &nbsp;·&nbsp;
-                  ⏰ {fmtTime(`${String(modal.hour).padStart(2,'0')}:00`)}
+                  ⏰ {fmtTime(`${String(modal.hour).padStart(2, '0')}:00`)}
                   {' → '}
-                  {fmtTime(`${String(modal.hour + 1).padStart(2,'0')}:00`)}
+                  {fmtTime(`${String(modal.hour + 1).padStart(2, '0')}:00`)}
                 </span>
               </div>
 
               {/* Course */}
-              <div style={{ gridColumn:'1/-1' }}>
+              <div style={{ gridColumn: '1/-1' }}>
                 <label className={styles.label}>Course</label>
                 <select className={styles.select} value={form.class_id}
                   onChange={e => setForm({ ...form, class_id: e.target.value })}>
@@ -262,10 +263,10 @@ export default function Classes({ user }: { user: any }) {
               </div>
 
               {/* Instructor */}
-              <div style={{ gridColumn:'1/-1' }}>
+              <div style={{ gridColumn: '1/-1' }}>
                 <label className={styles.label}>
                   Instructor{' '}
-                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
+                  <span style={{ textTransform: 'none', color: '#cbd5e1', fontWeight: 400 }}>
                     (optional)
                   </span>
                 </label>
@@ -326,7 +327,7 @@ export default function Classes({ user }: { user: any }) {
           <div className={styles.semesterRow}>
             {semesters.map(s => (
               <button key={s}
-                className={`${styles.semesterChip} ${activeSem===s ? styles.semesterChipActive:''}`}
+                className={`${styles.semesterChip} ${activeSem === s ? styles.semesterChipActive : ''}`}
                 onClick={() => setActiveSem(s)}>
                 Sem {s}
               </button>
@@ -343,7 +344,7 @@ export default function Classes({ user }: { user: any }) {
             </button>
           </div>
           {semError && (
-            <p style={{ fontSize:12, color:'#ef4444', margin:'4px 0 0' }}>{semError}</p>
+            <p style={{ fontSize: 12, color: '#ef4444', margin: '4px 0 0' }}>{semError}</p>
           )}
         </div>
 
@@ -352,8 +353,10 @@ export default function Classes({ user }: { user: any }) {
           <h2 className={styles.cardTitle}>
             Routine
             {activeSem && (
-              <span style={{ fontSize:14, fontWeight:400,
-                color:'#94a3b8', marginLeft:10 }}>
+              <span style={{
+                fontSize: 14, fontWeight: 400,
+                color: '#94a3b8', marginLeft: 10
+              }}>
                 — Semester {activeSem}
               </span>
             )}
@@ -370,7 +373,7 @@ export default function Classes({ user }: { user: any }) {
                   <tr>
                     <th className={styles.dayHeader}>Day / Time</th>
                     {HOURS.map(h => (
-                      <th key={h}>{fmtTime(`${String(h).padStart(2,'0')}:00`)}</th>
+                      <th key={h}>{fmtTime(`${String(h).padStart(2, '0')}:00`)}</th>
                     ))}
                   </tr>
                 </thead>
@@ -380,10 +383,10 @@ export default function Classes({ user }: { user: any }) {
                       <td>
                         <div className={styles.timeLabel}>{day}</div>
                       </td>
-                        {HOURS.map(hour => {
+                      {HOURS.map(hour => {
                         const slots = slotMap[day]?.[hour] ?? [];
                         return (
-                          <td key={hour} style={{ position:'relative' }}>
+                          <td key={hour} style={{ position: 'relative' }}>
                             {/* + always visible behind filled slots */}
                             <div
                               className={styles.emptyCell}
@@ -408,7 +411,7 @@ export default function Classes({ user }: { user: any }) {
                                   <span className={styles.cellSub}>{slots[0].instructor}</span>
                                 )}
                                 {slots.length > 1 && (
-                                  <span style={{ fontSize:9, color:'#6366f1', fontWeight:500 }}>
+                                  <span style={{ fontSize: 9, color: '#6366f1', fontWeight: 500 }}>
                                     +{slots.length - 1} more
                                   </span>
                                 )}
@@ -426,17 +429,21 @@ export default function Classes({ user }: { user: any }) {
 
           {/* Legend */}
           {activeSem && (
-            <div style={{ display:'flex', gap:16, marginTop:16,
-              fontSize:12, color:'#64748b' }}>
+            <div style={{
+              display: 'flex', gap: 16, marginTop: 16,
+              fontSize: 12, color: '#64748b'
+            }}>
               {[
-                { color:'#6366f1', bg:'#f1f0fe', label:'Lecture' },
-                { color:'#10b981', bg:'#ecfdf5', label:'Lab' },
-                { color:'#f59e0b', bg:'#fffbeb', label:'Tutorial' },
+                { color: '#6366f1', bg: '#f1f0fe', label: 'Lecture' },
+                { color: '#10b981', bg: '#ecfdf5', label: 'Lab' },
+                { color: '#f59e0b', bg: '#fffbeb', label: 'Tutorial' },
               ].map(l => (
-                <div key={l.label} style={{ display:'flex', alignItems:'center', gap:6 }}>
-                  <span style={{ width:10, height:10, borderRadius:2,
-                    background:l.bg, border:`2px solid ${l.color}`,
-                    display:'block' }} />
+                <div key={l.label} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{
+                    width: 10, height: 10, borderRadius: 2,
+                    background: l.bg, border: `2px solid ${l.color}`,
+                    display: 'block'
+                  }} />
                   {l.label}
                 </div>
               ))}

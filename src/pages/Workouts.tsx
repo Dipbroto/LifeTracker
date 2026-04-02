@@ -1,30 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/workouts.module.css';
 
-type RangeKey  = '7d' | '15d' | '30d' | '100d';
+type RangeKey = '7d' | '15d' | '30d' | '100d';
 type ChartMode = 'duration' | 'weight' | 'reps';
 
 export default function Workouts({ user }: { user: any }) {
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string>('all');
   const [workoutTypes, setWorkoutTypes] = useState<any[]>([]);
-  const [summary, setSummary]           = useState<any>({});
-  const [chartData, setChartData]       = useState<any[]>([]);
-  const [loading, setLoading]           = useState(true);
-  const [saving, setSaving]             = useState(false);
-  const [error, setError]               = useState('');
-  const [range, setRange]               = useState<RangeKey>('7d');
-  const [chartMode, setChartMode]       = useState<ChartMode>('duration');
+  const [summary, setSummary] = useState<any>({});
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [range, setRange] = useState<RangeKey>('7d');
+  const [chartMode, setChartMode] = useState<ChartMode>('duration');
 
   const today = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState({
-    workout_id:       '',
-    reps:             '',
-    sets:             '',
-    weight_kg:        '',
+    workout_id: '',
+    reps: '',
+    sets: '',
+    weight_kg: '',
     duration_minutes: '',
-    workout_date:     today,
-    notes:            ''
+    workout_date: today,
+    notes: ''
   });
 
   useEffect(() => { fetchAll(); }, [user.user_id]);
@@ -35,7 +35,7 @@ export default function Workouts({ user }: { user: any }) {
 
   const buildChartUrl = (workoutId: string, currentRange: RangeKey) => {
     const days = currentRange === '7d' ? 7 : currentRange === '15d' ? 15 : currentRange === '30d' ? 30 : 100;
-    const wid  = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
+    const wid = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
     return `/api/workout-chart/${user.user_id}?days=${days}${wid}`;
   };
 
@@ -47,7 +47,7 @@ export default function Workouts({ user }: { user: any }) {
         fetch(buildChartUrl(selectedWorkoutId, range))
       ]);
       const types = await typesRes.json();
-      const sum   = await summaryRes.json();
+      const sum = await summaryRes.json();
       const chart = await chartRes.json();
 
       setWorkoutTypes(Array.isArray(types) ? types : []);
@@ -61,7 +61,7 @@ export default function Workouts({ user }: { user: any }) {
 
   const fetchChart = async (workoutId: string, currentRange: RangeKey) => {
     try {
-      const res  = await fetch(buildChartUrl(workoutId, currentRange));
+      const res = await fetch(buildChartUrl(workoutId, currentRange));
       const data = await res.json();
       setChartData(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -76,21 +76,21 @@ export default function Workouts({ user }: { user: any }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          user_id:           user.user_id,
-          workout_id:        parseInt(formData.workout_id),
-          reps:              formData.reps             ? parseInt(formData.reps)             : null,
-          sets:              formData.sets             ? parseInt(formData.sets)             : null,
-          weight_kg:         formData.weight_kg        ? parseFloat(formData.weight_kg)      : null,
-          duration_minutes:  formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
-          workout_date:      formData.workout_date,
-          notes:             formData.notes || null,
+          user_id: user.user_id,
+          workout_id: parseInt(formData.workout_id),
+          reps: formData.reps ? parseInt(formData.reps) : null,
+          sets: formData.sets ? parseInt(formData.sets) : null,
+          weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
+          duration_minutes: formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
+          workout_date: formData.workout_date,
+          notes: formData.notes || null,
         })
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'Something went wrong.'); return; }
       setFormData(prev => ({
-        ...prev, reps:'', sets:'', weight_kg:'',
-        duration_minutes:'', notes:'', workout_date: today
+        ...prev, reps: '', sets: '', weight_kg: '',
+        duration_minutes: '', notes: '', workout_date: today
       }));
       await fetchAll();
     } catch (e) { console.error(e); }
@@ -99,27 +99,27 @@ export default function Workouts({ user }: { user: any }) {
 
   const chartValues = useMemo(() =>
     chartData.map((d, i) => ({
-      label: range === '100d' 
+      label: range === '100d'
         ? `${i + 1}`
         : new Date(d.chart_date).toLocaleDateString('en-US', {
-          month:'short', day:'numeric'
+          month: 'short', day: 'numeric'
         }),
       dayNumber: i + 1,
       value: chartMode === 'duration'
         ? (d.total_duration ?? 0)
         : chartMode === 'weight'
-        ? (parseFloat(d.avg_weight) ?? 0)
-        : (d.total_reps ?? 0),
+          ? (parseFloat(d.avg_weight) ?? 0)
+          : (d.total_reps ?? 0),
       hasData: d.session_count > 0,
       tip: d.session_count > 0
-      ? chartMode === 'duration'
-        ? `${d.total_duration} min · ${d.session_count} session${d.session_count!==1?'s':''}`
-        : chartMode === 'weight'
-        ? `Avg ${d.avg_weight}kg · ${d.session_count} session${d.session_count!==1?'s':''}`
-        : `${d.total_reps} reps · ${d.session_count} session${d.session_count!==1?'s':''}`
-      : 'No session',
+        ? chartMode === 'duration'
+          ? `${d.total_duration} min · ${d.session_count} session${d.session_count !== 1 ? 's' : ''}`
+          : chartMode === 'weight'
+            ? `Avg ${d.avg_weight}kg · ${d.session_count} session${d.session_count !== 1 ? 's' : ''}`
+            : `${d.total_reps} reps · ${d.session_count} session${d.session_count !== 1 ? 's' : ''}`
+        : 'No session',
     })),
-  [chartData, chartMode, range]);
+    [chartData, chartMode, range]);
 
   const maxVal = Math.max(...chartValues.map(d => d.value), 1);
 
@@ -129,8 +129,8 @@ export default function Workouts({ user }: { user: any }) {
       chartMode === 'duration'
         ? `${Math.round(v)}m`
         : chartMode === 'weight'
-        ? `${v.toFixed(1)}kg`
-        : `${Math.round(v)}`
+          ? `${v.toFixed(1)}kg`
+          : `${Math.round(v)}`
     );
   }, [maxVal, chartMode]);
 
@@ -138,11 +138,11 @@ export default function Workouts({ user }: { user: any }) {
     ? workoutTypes.find(w => w.workout_id.toString() === selectedWorkoutId)?.workout_name ?? ''
     : '';
 
-  const streak       = summary.streak        ?? 0;
-  const totalDur     = summary.total_duration ?? 0;
-  const maxWeight    = parseFloat(summary.max_weight ?? 0);
+  const streak = summary.streak ?? 0;
+  const totalDur = summary.total_duration ?? 0;
+  const maxWeight = parseFloat(summary.max_weight ?? 0);
   const bestLiftExercise = summary.best_lift_exercise ?? '';
-  const w30d         = summary.workouts_30d   ?? 0;
+  const w30d = summary.workouts_30d ?? 0;
 
   if (loading) return (
     <div className={styles.root}>
@@ -151,9 +151,9 @@ export default function Workouts({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your workouts…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i * .2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -229,10 +229,12 @@ export default function Workouts({ user }: { user: any }) {
           {error && <div className={styles.errorBanner}>{error}</div>}
 
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr',
-              gap:16, marginBottom:16 }}>
+            <div style={{
+              display: 'grid', gridTemplateColumns: '1fr 1fr',
+              gap: 16, marginBottom: 16
+            }}>
 
-              <div style={{ gridColumn:'1/-1' }}>
+              <div style={{ gridColumn: '1/-1' }}>
                 <label className={styles.label}>Workout</label>
                 <select
                   className={styles.select}
@@ -287,7 +289,7 @@ export default function Workouts({ user }: { user: any }) {
               <div>
                 <label className={styles.label}>
                   Notes{' '}
-                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
+                  <span style={{ textTransform: 'none', color: '#cbd5e1', fontWeight: 400 }}>
                     (optional)
                   </span>
                 </label>
@@ -310,21 +312,25 @@ export default function Workouts({ user }: { user: any }) {
         <div className={styles.card}>
 
           {/* Header row */}
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:16 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 16
+          }}>
+            <h2 className={styles.cardTitle} style={{ margin: 0 }}>
               Progress
               {selectedWorkoutName && (
-                <span style={{ fontSize:14, fontWeight:400,
-                  color:'#94a3b8', marginLeft:10 }}>
+                <span style={{
+                  fontSize: 14, fontWeight: 400,
+                  color: '#94a3b8', marginLeft: 10
+                }}>
                   — {selectedWorkoutName}
                 </span>
               )}
             </h2>
             <div className={styles.rangeRow}>
-              {(['7d','15d','30d','100d'] as RangeKey[]).map(r => (
+              {(['7d', '15d', '30d', '100d'] as RangeKey[]).map(r => (
                 <button key={r}
-                  className={`${styles.rangeBtn} ${range===r ? styles.rangeBtnActive:''}`}
+                  className={`${styles.rangeBtn} ${range === r ? styles.rangeBtnActive : ''}`}
                   onClick={() => setRange(r)}>
                   {r === '7d' ? '7D' : r === '15d' ? '15D' : r === '30d' ? '30d' : '100d'}
                 </button>
@@ -333,12 +339,12 @@ export default function Workouts({ user }: { user: any }) {
           </div>
 
           {/* Workout selector */}
-          <div style={{ marginBottom:14 }}>
+          <div style={{ marginBottom: 14 }}>
             <select
               className={styles.select}
               value={selectedWorkoutId}
               onChange={e => setSelectedWorkoutId(e.target.value)}
-              style={{ maxWidth:340 }}
+              style={{ maxWidth: 340 }}
             >
               <option value="all">All Workouts</option>
               {workoutTypes.map(w => (
@@ -352,17 +358,17 @@ export default function Workouts({ user }: { user: any }) {
           {/* Metric toggle */}
           <div className={styles.chartToggleRow}>
             <button
-              className={`${styles.chartToggleBtn} ${chartMode==='duration' ? styles.chartToggleBtnActive:''}`}
+              className={`${styles.chartToggleBtn} ${chartMode === 'duration' ? styles.chartToggleBtnActive : ''}`}
               onClick={() => setChartMode('duration')}>
               ⏱ Duration (min)
             </button>
             <button
-              className={`${styles.chartToggleBtn} ${chartMode==='weight' ? styles.chartToggleBtnActive:''}`}
+              className={`${styles.chartToggleBtn} ${chartMode === 'weight' ? styles.chartToggleBtnActive : ''}`}
               onClick={() => setChartMode('weight')}>
               🏋 Avg Weight (kg)
             </button>
             <button
-              className={`${styles.chartToggleBtn} ${chartMode==='reps' ? styles.chartToggleBtnActive:''}`}
+              className={`${styles.chartToggleBtn} ${chartMode === 'reps' ? styles.chartToggleBtnActive : ''}`}
               onClick={() => setChartMode('reps')}>
               🔁 Total Reps
             </button>
@@ -384,33 +390,33 @@ export default function Workouts({ user }: { user: any }) {
               <div className={styles.chartBars}>
                 <div className={styles.barArea}>
                   {chartValues.map((d, i) => {
-                    const h     = d.value > 0 ? (d.value / maxVal) * 100 : 0;
+                    const h = d.value > 0 ? (d.value / maxVal) * 100 : 0;
                     const color = chartMode === 'duration'
                       ? 'linear-gradient(180deg,#fb923ccc,#ea580c)'
                       : chartMode === 'weight'
-                      ? 'linear-gradient(180deg,#fbbf24cc,#f59e0b)'
-                      : 'linear-gradient(180deg,#34d399cc,#10b981)';
+                        ? 'linear-gradient(180deg,#fbbf24cc,#f59e0b)'
+                        : 'linear-gradient(180deg,#34d399cc,#10b981)';
                     return (
                       <div key={i} className={styles.barCol}>
                         <div className={styles.barTip}>{d.tip}</div>
                         <div
                           className={styles.barFill}
                           style={{
-                            height:     `${h}%`,
-                            minHeight:  d.hasData ? 5 : 2,
+                            height: `${h}%`,
+                            minHeight: d.hasData ? 5 : 2,
                             background: d.hasData ? color : '#f1f5f9',
-                            opacity:    d.hasData ? 1 : 0.3,
-                            '--delay':  `${i * 0.025}s`,
+                            opacity: d.hasData ? 1 : 0.3,
+                            '--delay': `${i * 0.025}s`,
                           } as React.CSSProperties}
                         />
                         {(range === '7d' ||
                           (range === '15d' && i % 2 === 0) ||
-                          (range === '30d' && i % 5 === 0) || 
+                          (range === '30d' && i % 5 === 0) ||
                           (range === '100d' && i % 10 === 0)) && (
-                          <span className={styles.barLbl}>
-                            {range === '100d' ? d.label : d.label.split(' ')[1]}
-                          </span>
-                        )}
+                            <span className={styles.barLbl}>
+                              {range === '100d' ? d.label : d.label.split(' ')[1]}
+                            </span>
+                          )}
                       </div>
                     );
                   })}

@@ -2,34 +2,34 @@ import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/movies.module.css';
 
 const STATUS_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  'Watched':       { bg:'rgba(52,211,153,.12)',  text:'#0f7a5a', dot:'#34d399' },
-  'Plan to Watch': { bg:'rgba(129,140,248,.12)', text:'#4338ca', dot:'#818cf8' },
-  'Watching':      { bg:'rgba(251,191,36,.12)',  text:'#92400e', dot:'#fbbf24' },
-  'Dropped':       { bg:'rgba(248,113,113,.12)', text:'#991b1b', dot:'#f87171' },
+  'Watched': { bg: 'rgba(52,211,153,.12)', text: '#0f7a5a', dot: '#34d399' },
+  'Plan to Watch': { bg: 'rgba(129,140,248,.12)', text: '#4338ca', dot: '#818cf8' },
+  'Watching': { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24' },
+  'Dropped': { bg: 'rgba(248,113,113,.12)', text: '#991b1b', dot: '#f87171' },
 };
 
 const MODAL_ACTIONS = [
-  { label:'Mark as Watched',      status:'Watched',       icon:'✓', color:'#34d399' },
-  { label:'Currently Watching',   status:'Watching',      icon:'▶', color:'#fbbf24' },
-  { label:'Add to Plan to Watch', status:'Plan to Watch', icon:'＋', color:'#818cf8' },
-  { label:'Drop it',              status:'Dropped',       icon:'✕', color:'#f87171' },
+  { label: 'Mark as Watched', status: 'Watched', icon: '✓', color: '#34d399' },
+  { label: 'Currently Watching', status: 'Watching', icon: '▶', color: '#fbbf24' },
+  { label: 'Add to Plan to Watch', status: 'Plan to Watch', icon: '＋', color: '#818cf8' },
+  { label: 'Drop it', status: 'Dropped', icon: '✕', color: '#f87171' },
 ];
 
-const ALL_STATUSES = ['All','Watched','Watching','Plan to Watch','Dropped'];
+const ALL_STATUSES = ['All', 'Watched', 'Watching', 'Plan to Watch', 'Dropped'];
 type RangeKey = '7d' | '30d' | '90d';
 
 export default function Movies({ user }: { user: any }) {
-  const [watches, setWatches]           = useState<any[]>([]);
-  const [moviesList, setMoviesList]     = useState<any[]>([]);
-  const [loading, setLoading]           = useState(true);
-  const [saving, setSaving]             = useState(false);
-  const [filter, setFilter]             = useState('All');
-  const [timeRange, setTimeRange]       = useState<RangeKey>('30d');
+  const [watches, setWatches] = useState<any[]>([]);
+  const [moviesList, setMoviesList] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('All');
+  const [timeRange, setTimeRange] = useState<RangeKey>('30d');
   const [selectedMovie, setSelectedMovie] = useState<any | null>(null);
-  const [formData, setFormData]         = useState({ watch_id:'', status:'Watched' });
+  const [formData, setFormData] = useState({ watch_id: '', status: 'Watched' });
 
-  const [catalogSearch, setCatalogSearch]   = useState('');
-  const [catalogGenre, setCatalogGenre]     = useState('All');
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogGenre, setCatalogGenre] = useState('All');
   const [catalogMinRating, setCatalogMinRating] = useState(0);
 
   useEffect(() => { fetchData(); }, [user.user_id]);
@@ -41,7 +41,7 @@ export default function Movies({ user }: { user: any }) {
         fetch('/api/movies')
       ]);
       const watchesData = await watchesRes.json();
-      const moviesData  = await moviesRes.json();
+      const moviesData = await moviesRes.json();
       setWatches(Array.isArray(watchesData) ? watchesData : []);
       setMoviesList(Array.isArray(moviesData) ? moviesData : []);
       if (Array.isArray(moviesData) && moviesData.length > 0)
@@ -77,14 +77,14 @@ export default function Movies({ user }: { user: any }) {
       const response = await fetch(`/api/watches/update/${selectedMovie.watch_id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          status: newStatus, 
+        body: JSON.stringify({
+          status: newStatus,
           user_id: user.user_id,
           added_date: selectedMovie.added_date,
           watched_date: newStatus === 'Watched'
-              ? new Date().toISOString().split('T')[0]
-              : null
-         })
+            ? new Date().toISOString().split('T')[0]
+            : null
+        })
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -92,7 +92,7 @@ export default function Movies({ user }: { user: any }) {
       }
       await fetchData();
     } catch (e) { console.error('Error updating watch:', e); }
-    finally { 
+    finally {
       setSaving(false);
       setSelectedMovie(null);
     }
@@ -107,7 +107,7 @@ export default function Movies({ user }: { user: any }) {
     return moviesList.filter(m => {
       const matchSearch = !catalogSearch ||
         m.title?.toLowerCase().includes(catalogSearch.toLowerCase());
-      const matchGenre  = catalogGenre === 'All' || m.genre === catalogGenre;
+      const matchGenre = catalogGenre === 'All' || m.genre === catalogGenre;
       const matchRating = catalogMinRating === 0 ||
         (m.imdb_rating && parseFloat(m.imdb_rating) >= catalogMinRating);
       return matchSearch && matchGenre && matchRating;
@@ -130,17 +130,16 @@ export default function Movies({ user }: { user: any }) {
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const key = d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
+      const key = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       map[key] = 0;
     }
-
     watches
       .filter(w => w.status === 'Watched')
       .forEach(w => {
         const dateToUse = w.watched_date || w.added_date;
         if (dateToUse) {
           const key = new Date(dateToUse).toLocaleDateString('en-US', {
-            month:'short', day:'numeric'
+            month: 'short', day: 'numeric'
           });
           if (key in map) map[key]++;
         }
@@ -149,12 +148,12 @@ export default function Movies({ user }: { user: any }) {
     return Object.entries(map).map(([date, count]) => ({ date, count }));
   }, [watches, timeRange]);
 
-  const maxCount     = Math.max(...timelineData.map(d => d.count), 1);
+  const maxCount = Math.max(...timelineData.map(d => d.count), 1);
   const totalWatched = timelineData.reduce((s, d) => s + d.count, 0);
 
-  const watchedCount  = watches.filter(w => w.status === 'Watched').length;
+  const watchedCount = watches.filter(w => w.status === 'Watched').length;
   const watchingCount = watches.filter(w => w.status === 'Watching').length;
-  const planCount     = watches.filter(w => w.status === 'Plan to Watch').length;
+  const planCount = watches.filter(w => w.status === 'Plan to Watch').length;
 
   if (loading) return (
     <div className={styles.root}>
@@ -163,9 +162,9 @@ export default function Movies({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your watchlist…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -195,10 +194,10 @@ export default function Movies({ user }: { user: any }) {
               {selectedMovie.release_year && `${selectedMovie.release_year} · `}
               {selectedMovie.imdb_rating && `⭐ ${selectedMovie.imdb_rating}/10`}
             </p>
-            
+
             {selectedMovie.status === 'Watched' ? (
-              <div style={{ padding:'16px 0', textAlign:'center' }}>
-                <p style={{ fontSize:16, color:'#62cb79', margin:'12px 0' }}>
+              <div style={{ padding: '16px 0', textAlign: 'center' }}>
+                <p style={{ fontSize: 16, color: '#62cb79', margin: '12px 0' }}>
                   This movie is already marked as watched.
                 </p>
               </div>
@@ -206,22 +205,23 @@ export default function Movies({ user }: { user: any }) {
               <div className={styles.modalActions}>
                 {MODAL_ACTIONS.map(action => (
                   <button key={action.status}
-                    className={`${styles.modalAction} ${
-                      selectedMovie.status === action.status ? styles.modalActionActive : ''
-                    }`}
+                    className={`${styles.modalAction} ${selectedMovie.status === action.status ? styles.modalActionActive : ''
+                      }`}
                     style={{ '--action-color': action.color } as React.CSSProperties}
                     onClick={() => handleStatusChange(action.status)}>
                     <span className={styles.modalActionIcon}>{action.icon}</span>
                     <span>{action.label}</span>
                     {selectedMovie.status === action.status && (
-                      <span style={{ marginLeft:'auto', fontSize:11,
-                        color:action.color, opacity:.8 }}>Current</span>
+                      <span style={{
+                        marginLeft: 'auto', fontSize: 11,
+                        color: action.color, opacity: .8
+                      }}>Current</span>
                     )}
                   </button>
                 ))}
               </div>
             )}
-            
+
             <button className={styles.modalClose}
               onClick={() => setSelectedMovie(null)}>Close</button>
           </div>
@@ -260,7 +260,7 @@ export default function Movies({ user }: { user: any }) {
           <h2 className={styles.cardTitle}>Add to Watchlist</h2>
 
           {/* Search catalog by title, genre, rating */}
-          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
             <div className={styles.searchWrap}>
               <span className={styles.searchIcon}>⌕</span>
               <input className={styles.searchInput}
@@ -279,25 +279,29 @@ export default function Movies({ user }: { user: any }) {
           </div>
 
           {/* Rating filter */}
-          <div style={{ display:'flex', alignItems:'center', gap:12,
-            marginBottom:18, fontSize:13, color:'#64748b' }}>
-            <span style={{ flexShrink:0 }}>Min IMDb</span>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 12,
+            marginBottom: 18, fontSize: 13, color: '#64748b'
+          }}>
+            <span style={{ flexShrink: 0 }}>Min IMDb</span>
             <input type="range" min={0} max={9} step={0.5}
               value={catalogMinRating}
               onChange={e => setCatalogMinRating(parseFloat(e.target.value))}
-              style={{ flex:1, accentColor:'#818cf8' }} />
-            <span style={{ flexShrink:0, minWidth:32, color:'#475569', fontWeight:500 }}>
+              style={{ flex: 1, accentColor: '#818cf8' }} />
+            <span style={{ flexShrink: 0, minWidth: 32, color: '#475569', fontWeight: 500 }}>
               {catalogMinRating > 0 ? `${catalogMinRating}+` : 'Any'}
             </span>
           </div>
 
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, marginBottom:20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
               <div>
                 <label className={styles.label}>
                   Movie / Show
-                  <span style={{ marginLeft:6, color:'#94a3b8', fontWeight:400,
-                    textTransform:'none', fontSize:11 }}>
+                  <span style={{
+                    marginLeft: 6, color: '#94a3b8', fontWeight: 400,
+                    textTransform: 'none', fontSize: 11
+                  }}>
                     ({filteredCatalog.length} results)
                   </span>
                 </label>
@@ -307,11 +311,11 @@ export default function Movies({ user }: { user: any }) {
                   {filteredCatalog.length === 0
                     ? <option>No movies match</option>
                     : filteredCatalog.map(movie => (
-                        <option key={movie.watch_id} value={movie.watch_id}>
-                          {movie.title}{movie.release_year ? ` (${movie.release_year})` : ''}
-                          {movie.imdb_rating ? ` ⭐${movie.imdb_rating}` : ''}
-                        </option>
-                      ))
+                      <option key={movie.watch_id} value={movie.watch_id}>
+                        {movie.title}{movie.release_year ? ` (${movie.release_year})` : ''}
+                        {movie.imdb_rating ? ` ⭐${movie.imdb_rating}` : ''}
+                      </option>
+                    ))
                   }
                 </select>
               </div>
@@ -338,19 +342,21 @@ export default function Movies({ user }: { user: any }) {
 
         {/* ── Watch Activity Timeline ── */}
         <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:16 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 16
+          }}>
             <div>
-              <h2 className={styles.cardTitle} style={{ margin:'0 0 2px' }}>Watch Activity</h2>
-              <p style={{ fontSize:13, color:'#94a3b8', margin:0 }}>
+              <h2 className={styles.cardTitle} style={{ margin: '0 0 2px' }}>Watch Activity</h2>
+              <p style={{ fontSize: 13, color: '#94a3b8', margin: 0 }}>
                 {totalWatched} movie{totalWatched !== 1 ? 's' : ''} added as Watched
                 in the last {timeRange === '7d' ? '7' : timeRange === '30d' ? '30' : '90'} days
               </p>
             </div>
-            <div className={styles.rangeRow} style={{ margin:0 }}>
-              {(['7d','30d','90d'] as RangeKey[]).map(r => (
+            <div className={styles.rangeRow} style={{ margin: 0 }}>
+              {(['7d', '30d', '90d'] as RangeKey[]).map(r => (
                 <button key={r}
-                  className={`${styles.rangeBtn} ${timeRange===r ? styles.rangeBtnActive:''}`}
+                  className={`${styles.rangeBtn} ${timeRange === r ? styles.rangeBtnActive : ''}`}
                   onClick={() => setTimeRange(r)}>
                   {r === '7d' ? '7D' : r === '30d' ? '30D' : '90D'}
                 </button>
@@ -372,14 +378,14 @@ export default function Movies({ user }: { user: any }) {
                       {d.count} watched · {d.date}
                     </div>
                     <div className={styles.timelineBar}
-                      style={{ height:`${h}%`, opacity: d.count===0 ? 0.15 : 1 }} />
-                    {(timeRange==='7d' ||
-                      (timeRange==='30d' && i%5===0) ||
-                      (timeRange==='90d' && i%15===0)) && (
-                      <span className={styles.timelineLbl}>
-                        {d.date.split(' ')[1]}
-                      </span>
-                    )}
+                      style={{ height: `${h}%`, opacity: d.count === 0 ? 0.15 : 1 }} />
+                    {(timeRange === '7d' ||
+                      (timeRange === '30d' && i % 5 === 0) ||
+                      (timeRange === '90d' && i % 15 === 0)) && (
+                        <span className={styles.timelineLbl}>
+                          {d.date.split(' ')[1]}
+                        </span>
+                      )}
                   </div>
                 );
               })}
@@ -389,13 +395,15 @@ export default function Movies({ user }: { user: any }) {
 
         {/* ── Your Watchlist ── */}
         <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:20 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>Your List</h2>
-            <div className={styles.filterRow} style={{ margin:0 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 20
+          }}>
+            <h2 className={styles.cardTitle} style={{ margin: 0 }}>Your List</h2>
+            <div className={styles.filterRow} style={{ margin: 0 }}>
               {ALL_STATUSES.map(s => (
                 <button key={s} onClick={() => setFilter(s)}
-                  className={`${styles.filterBtn} ${filter===s ? styles.filterBtnActive:''}`}>
+                  className={`${styles.filterBtn} ${filter === s ? styles.filterBtnActive : ''}`}>
                   {s}
                 </button>
               ))}
@@ -412,21 +420,23 @@ export default function Movies({ user }: { user: any }) {
             ) : (
               filteredWatches.map((w, i) => {
                 const sc = STATUS_COLORS[w.status] ??
-                  { bg:'#f1f5f9', text:'#475569', dot:'#94a3b8' };
+                  { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8' };
                 return (
                   <div key={i} className={styles.movieEntry}
                     style={{ '--status-color': sc.dot } as React.CSSProperties}
                     onClick={() => setSelectedMovie(w)}>
                     <div>
-                      <div style={{ display:'flex', justifyContent:'space-between',
-                        alignItems:'flex-start' }}>
+                      <div style={{
+                        display: 'flex', justifyContent: 'space-between',
+                        alignItems: 'flex-start'
+                      }}>
                         <p className={styles.movieTitle}>
                           {w.title}{w.release_year ? ` (${w.release_year})` : ''}
                         </p>
                         <span className={styles.statusBadge}
-                          style={{ background:sc.bg, color:sc.text }}>
+                          style={{ background: sc.bg, color: sc.text }}>
                           <span className={styles.statusDot}
-                            style={{ background:sc.dot }} />
+                            style={{ background: sc.dot }} />
                           {w.status}
                         </span>
                       </div>

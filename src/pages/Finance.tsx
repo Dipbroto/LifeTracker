@@ -1,30 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/finance.module.css';
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = [
-  'January','February','March','April','May','June',
-  'July','August','September','October','November','December'
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-const currentYear  = new Date().getFullYear();
+const currentYear = new Date().getFullYear();
 const currentMonth = new Date().getMonth() + 1;
 
 function fmt(n: number): string {
-  return n.toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 export default function Finance({ user }: { user: any }) {
-  const [summary, setSummary]         = useState<any>({});
-  const [incomeMonthly, setIncomeMonthly]   = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>({});
+  const [incomeMonthly, setIncomeMonthly] = useState<any[]>([]);
   const [expenseMonthly, setExpenseMonthly] = useState<any[]>([]);
-  const [categories, setCategories]   = useState<any[]>([]);
-  const [loading, setLoading]         = useState(true);
-  const [saving, setSaving]           = useState(false);
-  const [error, setError]             = useState('');
-  const [activeTab, setActiveTab]     = useState<'expense'|'income'>('expense');
-  const [chartYear, setChartYear]     = useState(currentYear);
-  const [catMonth, setCatMonth]       = useState(currentMonth);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [activeTab, setActiveTab] = useState<'expense' | 'income'>('expense');
+  const [chartYear, setChartYear] = useState(currentYear);
+  const [catMonth, setCatMonth] = useState(currentMonth);
 
   const [formData, setFormData] = useState({
     amount: '', sourceOrCategory: '', note: ''
@@ -87,43 +87,45 @@ export default function Finance({ user }: { user: any }) {
     try {
       const endpoint = activeTab === 'income' ? '/api/income' : '/api/expenses';
       const body = activeTab === 'income'
-        ? { user_id:user.user_id, amount:parseFloat(formData.amount),
-            source:formData.sourceOrCategory, note:formData.note }
-        : { user_id:user.user_id, amount:parseFloat(formData.amount),
-            category:formData.sourceOrCategory, note:formData.note };
+        ? {
+          user_id: user.user_id, amount: parseFloat(formData.amount),
+          source: formData.sourceOrCategory, note: formData.note
+        }
+        : {
+          user_id: user.user_id, amount: parseFloat(formData.amount),
+          category: formData.sourceOrCategory, note: formData.note
+        };
 
-      const res  = await fetch(endpoint, {
-        method:'POST', headers:{'Content-Type':'application/json'},
+      const res = await fetch(endpoint, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
       });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'Something went wrong.'); return; }
-      setFormData({ amount:'', sourceOrCategory:'', note:'' });
+      setFormData({ amount: '', sourceOrCategory: '', note: '' });
       await fetchAll();
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
   };
 
-  // ── Build 12-month chart data ─────────────────────────────
   const chartData = useMemo(() => {
-    const incMap: Record<number,number> = {};
-    const expMap: Record<number,number> = {};
-    incomeMonthly.forEach(r  => { incMap[r.month_num] = parseFloat(r.total); });
+    const incMap: Record<number, number> = {};
+    const expMap: Record<number, number> = {};
+    incomeMonthly.forEach(r => { incMap[r.month_num] = parseFloat(r.total); });
     expenseMonthly.forEach(r => { expMap[r.month_num] = parseFloat(r.total); });
 
     return MONTHS.map((name, idx) => ({
       name,
-      income:  incMap[idx+1] ?? 0,
-      expense: expMap[idx+1] ?? 0,
+      income: incMap[idx + 1] ?? 0,
+      expense: expMap[idx + 1] ?? 0,
     }));
   }, [incomeMonthly, expenseMonthly]);
 
   const maxVal = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1);
 
-  // Summary values
-  const totalIncome   = parseFloat(summary.total_income   ?? 0);
+  const totalIncome = parseFloat(summary.total_income ?? 0);
   const totalExpenses = parseFloat(summary.total_expenses ?? 0);
-  const balance       = parseFloat(summary.balance        ?? 0);
+  const balance = parseFloat(summary.balance ?? 0);
 
   if (loading) return (
     <div className={styles.root}>
@@ -132,9 +134,9 @@ export default function Finance({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your finances…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -166,10 +168,9 @@ export default function Finance({ user }: { user: any }) {
         {/* ── Current Month Summary ── */}
         <div className={styles.summaryGrid}>
           <div className={`${styles.summaryCard} ${styles.summaryCardBalance}`}>
-            <p className={styles.summaryLabel}>Balance — {MONTH_NAMES[currentMonth-1]}</p>
-            <p className={`${styles.summaryAmount} ${
-              balance >= 0 ? styles.summaryAmountPositive : styles.summaryAmountNegative
-            }`}>
+            <p className={styles.summaryLabel}>Balance — {MONTH_NAMES[currentMonth - 1]}</p>
+            <p className={`${styles.summaryAmount} ${balance >= 0 ? styles.summaryAmountPositive : styles.summaryAmountNegative
+              }`}>
               {balance >= 0 ? '+' : ''}${fmt(balance)}
             </p>
             <p className={styles.summaryMeta}>
@@ -177,14 +178,14 @@ export default function Finance({ user }: { user: any }) {
             </p>
           </div>
           <div className={`${styles.summaryCard} ${styles.summaryCardIncome}`}>
-            <p className={styles.summaryLabel}>Income — {MONTH_NAMES[currentMonth-1]}</p>
+            <p className={styles.summaryLabel}>Income — {MONTH_NAMES[currentMonth - 1]}</p>
             <p className={`${styles.summaryAmount} ${styles.summaryAmountNeutral}`}>
               +${fmt(totalIncome)}
             </p>
             <p className={styles.summaryMeta}>This month so far</p>
           </div>
           <div className={`${styles.summaryCard} ${styles.summaryCardExpense}`}>
-            <p className={styles.summaryLabel}>Expenses — {MONTH_NAMES[currentMonth-1]}</p>
+            <p className={styles.summaryLabel}>Expenses — {MONTH_NAMES[currentMonth - 1]}</p>
             <p className={`${styles.summaryAmount} ${styles.summaryAmountNegative}`}>
               -${fmt(totalExpenses)}
             </p>
@@ -198,12 +199,12 @@ export default function Finance({ user }: { user: any }) {
 
           <div className={styles.tabRow}>
             <button
-              className={`${styles.tab} ${styles.tabExpense} ${activeTab==='expense' ? styles.tabActive:''}`}
+              className={`${styles.tab} ${styles.tabExpense} ${activeTab === 'expense' ? styles.tabActive : ''}`}
               onClick={() => setActiveTab('expense')}>
               − Add Expense
             </button>
             <button
-              className={`${styles.tab} ${styles.tabIncome} ${activeTab==='income' ? styles.tabActive:''}`}
+              className={`${styles.tab} ${styles.tabIncome} ${activeTab === 'income' ? styles.tabActive : ''}`}
               onClick={() => setActiveTab('income')}>
               + Add Income
             </button>
@@ -212,7 +213,7 @@ export default function Finance({ user }: { user: any }) {
           {error && <div className={styles.errorBanner}>{error}</div>}
 
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
                 <label className={styles.label}>Amount ($)</label>
                 <input
@@ -240,8 +241,8 @@ export default function Finance({ user }: { user: any }) {
                 />
               </div>
             </div>
-            <div style={{ marginBottom:20 }}>
-              <label className={styles.label}>Note <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>(optional)</span></label>
+            <div style={{ marginBottom: 20 }}>
+              <label className={styles.label}>Note <span style={{ textTransform: 'none', color: '#cbd5e1', fontWeight: 400 }}>(optional)</span></label>
               <input
                 type="text"
                 className={styles.input}
@@ -265,12 +266,14 @@ export default function Finance({ user }: { user: any }) {
 
         {/* ── Income vs Expense Chart ── */}
         <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:4 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 4
+          }}>
+            <h2 className={styles.cardTitle} style={{ margin: 0 }}>
               Income vs Expenses
             </h2>
-            <div className={styles.yearRow} style={{ margin:0 }}>
+            <div className={styles.yearRow} style={{ margin: 0 }}>
               <button className={styles.yearBtn}
                 onClick={() => setChartYear(y => y - 1)}>←</button>
               <span className={styles.yearLabel}>{chartYear}</span>
@@ -284,12 +287,12 @@ export default function Finance({ user }: { user: any }) {
           <div className={styles.chartLegend}>
             <span>
               <span className={styles.legendDot}
-                style={{ background:'#10b981' }} />
+                style={{ background: '#10b981' }} />
               Income
             </span>
             <span>
               <span className={styles.legendDot}
-                style={{ background:'#f43f5e' }} />
+                style={{ background: '#f43f5e' }} />
               Expenses
             </span>
           </div>
@@ -300,9 +303,9 @@ export default function Finance({ user }: { user: any }) {
             <div className={styles.chartWrap}>
               {/* Y axis */}
               <div className={styles.chartYAxis}>
-                {[maxVal, maxVal*.75, maxVal*.5, maxVal*.25, 0].map((v,i) => (
+                {[maxVal, maxVal * .75, maxVal * .5, maxVal * .25, 0].map((v, i) => (
                   <span key={i} className={styles.chartYLabel}>
-                    ${v >= 1000 ? `${(v/1000).toFixed(0)}k` : v.toFixed(0)}
+                    ${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v.toFixed(0)}
                   </span>
                 ))}
               </div>
@@ -348,9 +351,11 @@ export default function Finance({ user }: { user: any }) {
 
         {/* ── Expense Breakdown by Category ── */}
         <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:20 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 20
+          }}>
+            <h2 className={styles.cardTitle} style={{ margin: 0 }}>
               Expense Breakdown
             </h2>
             <select
@@ -359,14 +364,14 @@ export default function Finance({ user }: { user: any }) {
               onChange={e => setCatMonth(parseInt(e.target.value))}
             >
               {MONTH_NAMES.map((m, i) => (
-                <option key={m} value={i+1}>{m} {chartYear}</option>
+                <option key={m} value={i + 1}>{m} {chartYear}</option>
               ))}
             </select>
           </div>
 
           {categories.length === 0 ? (
             <p className={styles.emptyChart}>
-              No expenses in {MONTH_NAMES[catMonth-1]} {chartYear}.
+              No expenses in {MONTH_NAMES[catMonth - 1]} {chartYear}.
             </p>
           ) : (
             <div className={styles.catGrid}>
@@ -376,7 +381,7 @@ export default function Finance({ user }: { user: any }) {
                   <div className={styles.catBar}>
                     <div
                       className={styles.catBarFill}
-                      style={{ width:`${c.pct}%` }}
+                      style={{ width: `${c.pct}%` }}
                     />
                   </div>
                   <span className={styles.catPct}>{c.pct}%</span>

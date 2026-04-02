@@ -79,7 +79,7 @@ export default function Login({ onLogin }: { onLogin: (token: string, user: any)
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
           </div>
-          
+
           <div className="text-center text-sm">
             <span className="text-zinc-500">Don't have an account? </span>
             <Link to="/signup" className="font-medium text-emerald-600 hover:text-emerald-500">

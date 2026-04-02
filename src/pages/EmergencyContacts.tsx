@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/emergency.module.css';
 
-const BLOOD_TYPES = ['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 type Contact = {
   contact_id: number;
@@ -21,17 +21,15 @@ const EMPTY_FORM: FormShape = {
 };
 
 export default function EmergencyContacts({ user }: { user: any }) {
-  const [contacts, setContacts]         = useState<Contact[]>([]);
-  const [loading, setLoading]           = useState(true);
-  const [saving, setSaving]             = useState(false);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
-  const [editData, setEditData]         = useState<FormShape>(EMPTY_FORM);
+  const [editData, setEditData] = useState<FormShape>(EMPTY_FORM);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  // ── Filter state ──────────────────────────────────────────
-  const [search, setSearch]                 = useState('');
+  const [search, setSearch] = useState('');
   const [filterRelation, setFilterRelation] = useState('All');
-  const [filterBlood, setFilterBlood]       = useState('All');
+  const [filterBlood, setFilterBlood] = useState('All');
   const [filterLocation, setFilterLocation] = useState('All');
 
   const [formData, setFormData] = useState<FormShape>(EMPTY_FORM);
@@ -40,14 +38,13 @@ export default function EmergencyContacts({ user }: { user: any }) {
 
   const fetchData = async () => {
     try {
-      const res  = await fetch(`/api/emergency-contacts/${user.user_id}`);
+      const res = await fetch(`/api/emergency-contacts/${user.user_id}`);
       const data = await res.json();
       setContacts(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }
   };
 
-  // ── Add new contact ───────────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -63,7 +60,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
     finally { setSaving(false); }
   };
 
-  // ── Update contact ────────────────────────────────────────
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedContact) return;
@@ -80,7 +76,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
     finally { setSaving(false); }
   };
 
-  // ── Delete contact ────────────────────────────────────────
   const handleDelete = async () => {
     if (!selectedContact) return;
     setSaving(true);
@@ -103,7 +98,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
     setEditData(EMPTY_FORM);
   };
 
-  // ── Derived filter options ────────────────────────────────
   const allRelations = useMemo(() => {
     const r = new Set(contacts.map(c => c.relationship).filter(Boolean));
     return ['All', ...Array.from(r)];
@@ -116,7 +110,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
     return ['All', ...Array.from(l)];
   }, [contacts]);
 
-  // ── Filtered contacts ─────────────────────────────────────
   const filtered = useMemo(() => {
     return contacts.filter(c => {
       const matchSearch =
@@ -146,8 +139,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
     setFilterLocation('All');
   };
 
-  // Hero stats
-  const total     = contacts.length;
+  const total = contacts.length;
   const withPhone = contacts.filter(c => c.phone_number).length;
   const withBlood = contacts.filter(c => c.blood_type).length;
 
@@ -158,9 +150,9 @@ export default function EmergencyContacts({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your contacts…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -273,20 +265,20 @@ export default function EmergencyContacts({ user }: { user: any }) {
               </button>
             ) : (
               <div>
-                <p style={{ fontSize:13, color:'#ef4444', marginBottom:10, fontWeight:500 }}>
+                <p style={{ fontSize: 13, color: '#ef4444', marginBottom: 10, fontWeight: 500 }}>
                   Are you sure? This cannot be undone.
                 </p>
-                <div style={{ display:'flex', gap:8 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     className={styles.modalDanger}
-                    style={{ flex:1, justifyContent:'center' }}
+                    style={{ flex: 1, justifyContent: 'center' }}
                     onClick={handleDelete}
                   >
                     Yes, delete
                   </button>
                   <button
                     className={styles.modalClose}
-                    style={{ flex:1, marginTop:0 }}
+                    style={{ flex: 1, marginTop: 0 }}
                     onClick={() => setConfirmDelete(false)}
                   >
                     Cancel
@@ -321,7 +313,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add New Contact</h2>
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:20 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
               <div>
                 <label className={styles.label}>Full Name</label>
                 <input type="text" className={styles.input}
@@ -423,27 +415,27 @@ export default function EmergencyContacts({ user }: { user: any }) {
             ) : (
               filtered.map((c, i) => {
                 const initials = c.full_name
-                  ?.split(' ').map((n: string) => n[0]).join('').slice(0,2).toUpperCase() ?? '?';
+                  ?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() ?? '?';
                 return (
                   <div
                     key={i}
                     className={styles.contactCard}
-                    style={{ cursor:'pointer' }}
+                    style={{ cursor: 'pointer' }}
                     onClick={() => {
                       setSelectedContact(c);
                       setEditData({
-                        full_name:    c.full_name    ?? '',
+                        full_name: c.full_name ?? '',
                         relationship: c.relationship ?? '',
                         phone_number: c.phone_number ?? '',
-                        blood_type:   c.blood_type   ?? '',
-                        email:        c.email        ?? '',
-                        address:      c.address      ?? '',
+                        blood_type: c.blood_type ?? '',
+                        email: c.email ?? '',
+                        address: c.address ?? '',
                       });
                       setConfirmDelete(false);
                     }}
                   >
                     <div className={styles.contactTop}>
-                      <div style={{ display:'flex', alignItems:'center', gap:12, flex:1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1 }}>
                         <div className={styles.contactAvatar}>{initials}</div>
                         <div>
                           <p className={styles.contactName}>{c.full_name}</p>
@@ -468,7 +460,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
                         <div className={styles.contactRow}>
                           <span className={styles.contactRowIcon}>✉</span>
                           <span className={styles.contactRowLabel}>Email</span>
-                          <span style={{ wordBreak:'break-all' }}>{c.email}</span>
+                          <span style={{ wordBreak: 'break-all' }}>{c.email}</span>
                         </div>
                       )}
                       {c.address && (
@@ -480,7 +472,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
                       )}
                     </div>
                     {/* Edit hint */}
-                    <div style={{ fontSize:11, color:'#94a3b8', marginTop:4 }}>
+                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
                       Click to edit or delete
                     </div>
                   </div>

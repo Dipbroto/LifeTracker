@@ -1,12 +1,3 @@
-// ISSUES IN SLEEP LOGIC, WILL SEE LATER
-//
-//
-//
-
-
-
-
-
 import express from 'express';
 import cors from 'cors';
 import { createServer as createViteServer } from 'vite';
@@ -39,21 +30,16 @@ async function startServer() {
   app.use(cors());
   app.use(express.json());
 
-  // Initialize DB if PGHOST is provided
   if (process.env.PGHOST) {
     await initDb();
   } else {
     console.warn('PGHOST not set. Skipping DB initialization.');
   }
 
-  // --- API Routes ---
-  
-  // Health check
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', dbConnected: !!process.env.PGHOST });
   });
 
-  // Auth Routes
   app.post('/api/signup', async (req, res) => {
     try {
       const { username, email, password, first_name, last_name } = req.body;
@@ -96,7 +82,6 @@ async function startServer() {
       
       const token = jwt.sign({ user_id: user.user_id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
       
-      // Remove password_hash from response
       delete user.password_hash;
       res.json({ token, user });
     } catch (error) {
@@ -105,7 +90,6 @@ async function startServer() {
     }
   });
 
-  // Get current user
   app.get('/api/user', authenticateToken, async (req: any, res: any) => {
     try {
       const result = await query('SELECT user_id, username, email, first_name, last_name, phone_number, role, created_at FROM users WHERE user_id = $1', [req.user.user_id]);
@@ -155,8 +139,6 @@ async function startServer() {
     }
   });
 
-  // Emergency Contacts
-  // PUT and DELETE must come BEFORE GET /:userId to avoid route conflicts
   app.put('/api/emergency-contacts/:contact_id', async (req, res) => {
     try {
       const contact_id = parseInt(req.params.contact_id);
@@ -213,7 +195,6 @@ async function startServer() {
     }
   });
 
-  // GET comes last — wildcard /:userId must be after specific routes
   app.get('/api/emergency-contacts/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -227,7 +208,6 @@ async function startServer() {
     }
   });
 
-  // Medicines & Takes
   app.get('/api/medicines', async (req, res) => {
     try {
       const result = await query(
@@ -318,7 +298,6 @@ async function startServer() {
   });
   
 
-  // Classes & Organizes
   app.get('/api/classes', async (req, res) => {
     try {
       const result = await query(
@@ -330,7 +309,6 @@ async function startServer() {
     }
   });
 
-  // GET semesters for a user
   app.get('/api/semesters/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -344,7 +322,6 @@ async function startServer() {
     }
   });
 
-  // GET routine for a user + semester
   app.get('/api/organizes/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -361,7 +338,6 @@ async function startServer() {
     }
   });
 
-  // POST upsert a class slot
   app.post('/api/organizes', async (req, res) => {
     try {
       const {
@@ -402,7 +378,6 @@ async function startServer() {
     }
   });
 
-  // Movies & Watches
   app.get('/api/movies', async (req, res) => {
     try {
       const result = await query('SELECT * FROM movies ORDER BY title ASC');
@@ -533,7 +508,6 @@ async function startServer() {
   });
 
   // Sleep
-  // GET sleep logs using function
   app.get('/api/sleep/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -549,7 +523,6 @@ async function startServer() {
     }
   });
 
-  // GET sleep summary stats
   app.get('/api/sleep-summary/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -565,7 +538,6 @@ async function startServer() {
     }
   });
 
-  // POST new sleep log
   app.post('/api/sleep', async (req, res) => {
     try {
       const { user_id, start_time, end_time, quality_score, notes } = req.body;
@@ -583,7 +555,6 @@ async function startServer() {
 
   
   // Finance (Income & Expenses)
-  // GET current month summary
   app.get('/api/finance/summary/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -614,7 +585,7 @@ async function startServer() {
     }
   });
 
-  // GET monthly expenses for year
+  // GET monthly expense= for year
   app.get('/api/finance/expenses-monthly/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -630,7 +601,7 @@ async function startServer() {
     }
   });
 
-  // GET expense breakdown by category
+  // GET expense by category
   app.get('/api/finance/category/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -647,7 +618,6 @@ async function startServer() {
     }
   });
 
-  // POST income
   app.post('/api/income', async (req, res) => {
     try {
       const { user_id, amount, source, note } = req.body;
@@ -665,7 +635,6 @@ async function startServer() {
     }
   });
 
-  // POST expense
   app.post('/api/expenses', async (req, res) => {
     try {
       const { user_id, amount, category, note } = req.body;
@@ -683,7 +652,6 @@ async function startServer() {
     }
   });
 
-  // Keep old route for backward compat but use summary function
   app.get('/api/finance/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -709,7 +677,6 @@ async function startServer() {
     }
   });
 
-  // GET workout summary stats
   app.get('/api/workout-summary/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -727,7 +694,6 @@ async function startServer() {
     }
   });
 
-  // GET chart data for a date range
   app.get('/api/workout-chart/:userId', async (req, res) => {
     try {
       const { userId }   = req.params;
@@ -748,7 +714,6 @@ async function startServer() {
     }
   });
 
-  // GET all sessions for a user (for workout selector default)
   app.get('/api/workout-sessions/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -766,7 +731,6 @@ async function startServer() {
     }
   });
 
-  // POST — log session using procedure
   app.post('/api/workout-sessions', async (req, res) => {
     try {
       const {
@@ -870,7 +834,6 @@ async function startServer() {
     }
   });
 
-  // ✅ GET comes LAST — after all specific routes
   app.get('/api/goals/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -893,13 +856,10 @@ async function startServer() {
   });
 
 
-    // ── Admin middleware ──────────────────────────────────────
   const requireAdmin = (req: any, res: any, next: any) => {
     if (req.user?.role !== 'admin') return res.sendStatus(403);
     next();
   };
-
-  // ── Admin Routes ──────────────────────────────────────────
 
   // Movies
   app.post('/api/admin/movies', authenticateToken, requireAdmin, async (req, res) => {
@@ -1024,7 +984,6 @@ async function startServer() {
     }
   });
 
-  // Vite middleware for development
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },

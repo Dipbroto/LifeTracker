@@ -4,15 +4,15 @@ import styles from '../styles/goals.module.css';
 const PRIORITY_ORDER = ['Critical', 'High', 'Medium', 'Low', 'Completed'];
 
 const PRIORITY_COLORS: Record<string, { bg: string; text: string; dot: string; var: string }> = {
-  Critical: { bg:'rgba(239,68,68,.12)',  text:'#991b1b', dot:'#ef4444', var:'#ef4444' },
-  High:     { bg:'rgba(249,115,22,.12)', text:'#9a3412', dot:'#f97316', var:'#f97316' },
-  Medium:   { bg:'rgba(251,191,36,.12)', text:'#92400e', dot:'#fbbf24', var:'#fbbf24' },
-  Low:      { bg:'rgba(148,163,184,.12)',text:'#475569', dot:'#94a3b8', var:'#94a3b8' },
-  Completed:      { bg:'rgba(80, 88, 100, 0.12)',text:'#3bad51', dot:'#313b48', var:'#55b053' },
+  Critical: { bg: 'rgba(239,68,68,.12)', text: '#991b1b', dot: '#ef4444', var: '#ef4444' },
+  High: { bg: 'rgba(249,115,22,.12)', text: '#9a3412', dot: '#f97316', var: '#f97316' },
+  Medium: { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24', var: '#fbbf24' },
+  Low: { bg: 'rgba(148,163,184,.12)', text: '#475569', dot: '#94a3b8', var: '#94a3b8' },
+  Completed: { bg: 'rgba(80, 88, 100, 0.12)', text: '#3bad51', dot: '#313b48', var: '#55b053' },
 };
 
 const ALL_PRIORITIES = ['All', 'Critical', 'High', 'Medium', 'Low', 'Completed'];
-const WARNING_DAYS   = 3;
+const WARNING_DAYS = 3;
 
 function getDaysRemaining(endDate: string | null): number | null {
   if (!endDate) return null;
@@ -24,12 +24,12 @@ function getDaysRemaining(endDate: string | null): number | null {
 }
 
 export default function Goals({ user }: { user: any }) {
-  const [goals, setGoals]                 = useState<any[]>([]);
-  const [loading, setLoading]             = useState(true);
-  const [saving, setSaving]               = useState(false);
-  const [filter, setFilter]               = useState('All');
-  const [selectedGoal, setSelectedGoal]   = useState<any | null>(null);
-  const [newEndDate, setNewEndDate]       = useState('');
+  const [goals, setGoals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('All');
+  const [selectedGoal, setSelectedGoal] = useState<any | null>(null);
+  const [newEndDate, setNewEndDate] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -43,7 +43,7 @@ export default function Goals({ user }: { user: any }) {
 
   const fetchData = async () => {
     try {
-      const res  = await fetch(`/api/goals/${user.user_id}`);
+      const res = await fetch(`/api/goals/${user.user_id}`);
       const data = await res.json();
       setGoals(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -63,7 +63,7 @@ export default function Goals({ user }: { user: any }) {
           end_date: formData.end_date || null
         })
       });
-      setFormData({ goal_title:'', goal_type:'', priority_level:'Medium', end_date:'' });
+      setFormData({ goal_title: '', goal_type: '', priority_level: 'Medium', end_date: '' });
       await fetchData();
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -136,10 +136,10 @@ export default function Goals({ user }: { user: any }) {
     return sortedGoals.filter(g => g.priority_level === filter && !g.is_completed);
   }, [sortedGoals, filter]);
 
-  const total     = goals.length;
+  const total = goals.length;
   const completed = goals.filter(g => g.is_completed).length;
-  const active    = goals.filter(g => !g.is_completed).length;
-  const critical  = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
+  const active = goals.filter(g => !g.is_completed).length;
+  const critical = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
 
   const closeModal = () => {
     setSelectedGoal(null);
@@ -154,9 +154,9 @@ export default function Goals({ user }: { user: any }) {
         <div className={styles.loadingRing} />
         <p className={styles.loadingText}>Loading your goals…</p>
         <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
+          {[0, 1, 2].map(i => (
             <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i * .2}s infinite` }} />
+              style={{ animation: `dot 1.2s ease-in-out ${i * .2}s infinite` }} />
           ))}
         </div>
       </div>
@@ -197,7 +197,7 @@ export default function Goals({ user }: { user: any }) {
               <div className={styles.modalActions}>
                 <button
                   className={`${styles.modalAction} ${selectedGoal.is_completed ? styles.modalActionActive : ''}`}
-                  style={{ '--action-color':'#10b981' } as React.CSSProperties}
+                  style={{ '--action-color': '#10b981' } as React.CSSProperties}
                   onClick={handleComplete}
                 >
                   <span className={styles.modalActionIcon}>
@@ -207,7 +207,7 @@ export default function Goals({ user }: { user: any }) {
                     {selectedGoal.is_completed ? 'Mark as Incomplete' : 'Mark as Completed'}
                   </span>
                   {selectedGoal.is_completed && (
-                    <span style={{ marginLeft:'auto', fontSize:11, color:'#10b981', opacity:.8 }}>
+                    <span style={{ marginLeft: 'auto', fontSize: 11, color: '#10b981', opacity: .8 }}>
                       Done
                     </span>
                   )}
@@ -244,21 +244,21 @@ export default function Goals({ user }: { user: any }) {
                 Delete this goal
               </button>
             ) : (
-              <div style={{ marginBottom:20 }}>
-                <p style={{ fontSize:13, color:'#ef4444', marginBottom:10, fontWeight:500 }}>
+              <div style={{ marginBottom: 20 }}>
+                <p style={{ fontSize: 13, color: '#ef4444', marginBottom: 10, fontWeight: 500 }}>
                   Are you sure? This cannot be undone.
                 </p>
-                <div style={{ display:'flex', gap:8 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     className={styles.modalDanger}
-                    style={{ flex:1, justifyContent:'center' }}
+                    style={{ flex: 1, justifyContent: 'center' }}
                     onClick={handleDelete}
                   >
                     Yes, delete
                   </button>
                   <button
                     className={styles.modalClose}
-                    style={{ flex:1 }}
+                    style={{ flex: 1 }}
                     onClick={() => setConfirmDelete(false)}
                   >
                     Cancel
@@ -306,7 +306,7 @@ export default function Goals({ user }: { user: any }) {
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add New Goal</h2>
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16, marginBottom:16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
               <div>
                 <label className={styles.label}>Goal Title</label>
                 <input
@@ -365,20 +365,21 @@ export default function Goals({ user }: { user: any }) {
 
         {/* ── Goals List ── */}
         <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:20 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>Your Goals</h2>
-            <div className={styles.filterRow} style={{ margin:0 }}>
+          <div style={{
+            display: 'flex', justifyContent: 'space-between',
+            alignItems: 'center', marginBottom: 20
+          }}>
+            <h2 className={styles.cardTitle} style={{ margin: 0 }}>Your Goals</h2>
+            <div className={styles.filterRow} style={{ margin: 0 }}>
               {ALL_PRIORITIES.map(p => (
                 <button
                   key={p}
                   onClick={() => setFilter(p)}
-                  className={`${styles.filterBtn} ${
-                      filter === p
-                        ? p === 'Completed'
-                          ? styles.filterBtnCompleted
-                          : styles.filterBtnActive
-                        : ''
+                  className={`${styles.filterBtn} ${filter === p
+                      ? p === 'Completed'
+                        ? styles.filterBtnCompleted
+                        : styles.filterBtnActive
+                      : ''
                     }`}
                 >
                   {p}
@@ -393,30 +394,30 @@ export default function Goals({ user }: { user: any }) {
                 {filter === 'All'
                   ? 'No goals yet — create your first one above.'
                   : filter === 'Completed'
-                  ? 'No completed goals yet.'
-                  : `No ${filter} priority goals.`}
+                    ? 'No completed goals yet.'
+                    : `No ${filter} priority goals.`}
               </p>
             ) : (
               filteredGoals.map(g => {
-                const days     = getDaysRemaining(g.end_date);
-                const isOver   = days !== null && days < 0   && !g.is_completed;
-                const isUrgent = days !== null && days <= 1  && days >= 0 && !g.is_completed;
-                const isWarn   = days !== null && days > 1   && days <= WARNING_DAYS && !g.is_completed;
-                const pc       = PRIORITY_COLORS[g.priority_level] ??
-                  { bg:'#f1f5f9', text:'#475569', dot:'#94a3b8', var:'#94a3b8' };
+                const days = getDaysRemaining(g.end_date);
+                const isOver = days !== null && days < 0 && !g.is_completed;
+                const isUrgent = days !== null && days <= 1 && days >= 0 && !g.is_completed;
+                const isWarn = days !== null && days > 1 && days <= WARNING_DAYS && !g.is_completed;
+                const pc = PRIORITY_COLORS[g.priority_level] ??
+                  { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', var: '#94a3b8' };
 
                 // ── className strings built cleanly ──
                 const cardClass = [
                   styles.goalCard,
-                  g.is_completed              ? styles.goalCardCompleted : '',
-                  (isWarn || isUrgent || isOver) ? styles.goalCardWarning  : '',
+                  g.is_completed ? styles.goalCardCompleted : '',
+                  (isWarn || isUrgent || isOver) ? styles.goalCardWarning : '',
                 ].filter(Boolean).join(' ');
 
                 const daysClass = [
                   styles.goalDays,
-                  (isOver || isUrgent) ? styles.goalDaysUrgent  :
-                  isWarn               ? styles.goalDaysWarning :
-                                         styles.goalDaysOk,
+                  (isOver || isUrgent) ? styles.goalDaysUrgent :
+                    isWarn ? styles.goalDaysWarning :
+                      styles.goalDaysOk,
                 ].join(' ');
 
                 return (
@@ -439,7 +440,7 @@ export default function Goals({ user }: { user: any }) {
                       <p className={styles.goalTitle}>{g.goal_title}</p>
                       <span
                         className={styles.priorityBadge}
-                        style={{ background:pc.bg, color:pc.text }}
+                        style={{ background: pc.bg, color: pc.text }}
                       >
                         {g.priority_level}
                       </span>
@@ -459,8 +460,8 @@ export default function Goals({ user }: { user: any }) {
                           {isOver
                             ? `⚠ Overdue by ${Math.abs(days)} day${Math.abs(days) !== 1 ? 's' : ''}`
                             : days === 0
-                            ? '⚠ Due today'
-                            : `${days} day${days !== 1 ? 's' : ''} remaining`}
+                              ? '⚠ Due today'
+                              : `${days} day${days !== 1 ? 's' : ''} remaining`}
                         </span>
                       )}
 
@@ -490,12 +491,12 @@ export default function Goals({ user }: { user: any }) {
 
                       {/* Target date */}
                       {g.end_date && (
-                        <span style={{ fontSize:12, color:'#94a3b8' }}>
+                        <span style={{ fontSize: 12, color: '#94a3b8' }}>
                           Target:{' '}
                           {new Date(g.end_date).toLocaleDateString('en-US', {
                             month: 'short',
-                            day:   'numeric',
-                            year:  'numeric',
+                            day: 'numeric',
+                            year: 'numeric',
                           })}
                         </span>
                       )}

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 const MOOD_COLORS: Record<string, string> = {
-  Happy:   '#34d399',
-  Sad:     '#818cf8',
+  Happy: '#34d399',
+  Sad: '#818cf8',
   Anxious: '#fbbf24',
-  Angry:   '#f87171',
-  Calm:    '#22d3ee',
+  Angry: '#f87171',
+  Calm: '#22d3ee',
 };
 const DEFAULT_COLOR = '#94a3b8';
 type FilterRange = '7d' | '14d' | '30d';
@@ -16,12 +16,12 @@ const isSameDay = (a: Date, b: Date) =>
   a.getDate() === b.getDate();
 
 export default function Moods({ user }: { user: any }) {
-  const [moods, setMoods]         = useState<any[]>([]);
+  const [moods, setMoods] = useState<any[]>([]);
   const [moodTypes, setMoodTypes] = useState<any[]>([]);
-  const [loading, setLoading]     = useState(true);
-  const [saving, setSaving]       = useState(false);
-  const [range, setRange]         = useState<FilterRange>('7d');
-  const [formData, setFormData]   = useState({
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [range, setRange] = useState<FilterRange>('7d');
+  const [formData, setFormData] = useState({
     mood_id: '', intensity_level: 5, notes: ''
   });
 
@@ -33,7 +33,7 @@ export default function Moods({ user }: { user: any }) {
         fetch('/api/moods'),
         fetch(`/api/mood-status/${user.user_id}`)
       ]);
-      const types  = await typesRes.json();
+      const types = await typesRes.json();
       const status = await statusRes.json();
       setMoodTypes(Array.isArray(types) ? types : []);
       if (Array.isArray(types) && types.length > 0)
@@ -116,18 +116,24 @@ export default function Moods({ user }: { user: any }) {
         @keyframes fadeInUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
         @keyframes dot { 0%,100%{opacity:.3} 50%{opacity:1} }
       `}</style>
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center',
-        justifyContent:'center', minHeight:'60vh', gap:'20px',
-        animation:'fadeInUp .4s ease both' }}>
-        <div style={{ width:52, height:52, borderRadius:'50%',
-          border:'3px solid rgba(52,211,153,.2)', borderTopColor:'#34d399',
-          animation:'spin .85s linear infinite' }} />
-        <p style={{ fontSize:15, color:'#64748b', letterSpacing:'.02em' }}>Loading your moods…</p>
-        <div style={{ display:'flex', gap:6 }}>
-          {[0,1,2].map(i => (
-            <span key={i} style={{ width:6, height:6, borderRadius:'50%',
-              background:'#34d399', display:'block',
-              animation:`dot 1.2s ease-in-out ${i * 0.2}s infinite` }} />
+      <div style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', minHeight: '60vh', gap: '20px',
+        animation: 'fadeInUp .4s ease both'
+      }}>
+        <div style={{
+          width: 52, height: 52, borderRadius: '50%',
+          border: '3px solid rgba(52,211,153,.2)', borderTopColor: '#34d399',
+          animation: 'spin .85s linear infinite'
+        }} />
+        <p style={{ fontSize: 15, color: '#64748b', letterSpacing: '.02em' }}>Loading your moods…</p>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {[0, 1, 2].map(i => (
+            <span key={i} style={{
+              width: 6, height: 6, borderRadius: '50%',
+              background: '#34d399', display: 'block',
+              animation: `dot 1.2s ease-in-out ${i * 0.2}s infinite`
+            }} />
           ))}
         </div>
       </div>
@@ -222,13 +228,13 @@ export default function Moods({ user }: { user: any }) {
           {hasLoggedToday && (
             <div className="today-notice">
               <span className="today-dot" />
-              You've already logged <strong style={{ marginLeft:4 }}>{todayLog.mood_type}</strong> today.
+              You've already logged <strong style={{ marginLeft: 4 }}>{todayLog.mood_type}</strong> today.
               &nbsp;Submitting will update today's entry.
             </div>
           )}
 
           <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, marginBottom:18 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 18 }}>
               <div>
                 <label className="moods-label">Mood</label>
                 <select
@@ -244,14 +250,14 @@ export default function Moods({ user }: { user: any }) {
                 </select>
               </div>
               <div>
-                <label className="moods-label" style={{ display:'flex', alignItems:'center' }}>
+                <label className="moods-label" style={{ display: 'flex', alignItems: 'center' }}>
                   Intensity
                   <span className="intensity-display">{formData.intensity_level}</span>
                 </label>
                 <input
                   type="range" min="1" max="10"
                   className="moods-slider"
-                  style={{ marginTop:10 }}
+                  style={{ marginTop: 10 }}
                   value={formData.intensity_level}
                   disabled={saving}
                   onChange={e => setFormData({ ...formData, intensity_level: parseInt(e.target.value) })}
@@ -259,8 +265,8 @@ export default function Moods({ user }: { user: any }) {
               </div>
             </div>
 
-            <div style={{ marginBottom:20 }}>
-              <label className="moods-label">Notes <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>(optional)</span></label>
+            <div style={{ marginBottom: 20 }}>
+              <label className="moods-label">Notes <span style={{ textTransform: 'none', color: '#cbd5e1', fontWeight: 400 }}>(optional)</span></label>
               <textarea
                 className="moods-textarea"
                 rows={3}
@@ -274,9 +280,11 @@ export default function Moods({ user }: { user: any }) {
             <button type="submit" className="moods-btn" disabled={saving}>
               {saving ? (
                 <>
-                  <span style={{ width:14, height:14, border:'2px solid rgba(255,255,255,.4)',
-                    borderTopColor:'#fff', borderRadius:'50%', animation:'spin .7s linear infinite',
-                    display:'inline-block' }} />
+                  <span style={{
+                    width: 14, height: 14, border: '2px solid rgba(255,255,255,.4)',
+                    borderTopColor: '#fff', borderRadius: '50%', animation: 'spin .7s linear infinite',
+                    display: 'inline-block'
+                  }} />
                   {hasLoggedToday ? 'Updating…' : 'Saving…'}
                 </>
               ) : hasLoggedToday ? '↻ Update Today\'s Mood' : '✦ Save Log'}
@@ -286,11 +294,11 @@ export default function Moods({ user }: { user: any }) {
 
         {/* ── Mood Chart ── */}
         <div className="moods-card">
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:24 }}>
-            <h2 className="moods-card-title" style={{ margin:0 }}>Intensity Over Time</h2>
-            <div style={{ display:'flex', gap:8 }}>
-              {(['7d','14d','30d'] as FilterRange[]).map(r => (
-                <button key={r} className={`range-btn${range===r?' active':''}`} onClick={() => setRange(r)}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+            <h2 className="moods-card-title" style={{ margin: 0 }}>Intensity Over Time</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {(['7d', '14d', '30d'] as FilterRange[]).map(r => (
+                <button key={r} className={`range-btn${range === r ? ' active' : ''}`} onClick={() => setRange(r)}>
                   {r === '7d' ? '7D' : r === '14d' ? '14D' : '30D'}
                 </button>
               ))}
@@ -298,20 +306,22 @@ export default function Moods({ user }: { user: any }) {
           </div>
 
           {/* Chart with Y-axis */}
-          <div style={{ display:'flex', gap:12 }}>
+          <div style={{ display: 'flex', gap: 12 }}>
 
             {/* ── Y-axis labels ── */}
-            <div style={{ display:'flex', flexDirection:'column', justifyContent:'space-between',
-              paddingBottom:28, alignItems:'flex-end', flexShrink:0 }}>
+            <div style={{
+              display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+              paddingBottom: 28, alignItems: 'flex-end', flexShrink: 0
+            }}>
               {[10, 8, 6, 4, 2].map(v => (
-                <span key={v} style={{ fontSize:11, color:'#94a3b8', lineHeight:1 }}>{v}</span>
+                <span key={v} style={{ fontSize: 11, color: '#94a3b8', lineHeight: 1 }}>{v}</span>
               ))}
             </div>
 
             {/* ── Bars ── */}
-            <div style={{ flex:1 }}>
+            <div style={{ flex: 1 }}>
               {moods.length === 0 ? (
-                <p style={{ textAlign:'center', color:'#94a3b8', fontSize:14, padding:'32px 0' }}>
+                <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 14, padding: '32px 0' }}>
                   No data yet — log your first mood above.
                 </p>
               ) : (
@@ -348,14 +358,18 @@ export default function Moods({ user }: { user: any }) {
           </div>
 
           {/* ── Legend — always shows all moods ── */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:10, marginTop:20,
-            paddingTop:16, borderTop:'1px solid #f1f5f9' }}>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20,
+            paddingTop: 16, borderTop: '1px solid #f1f5f9'
+          }}>
             {Object.entries(MOOD_COLORS).map(([mood, color]) => (
-              <div key={mood} style={{ display:'flex', alignItems:'center', gap:6,
-                fontSize:12, fontWeight:500,
-                color: '#3e4756' }}>
+              <div key={mood} style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                fontSize: 12, fontWeight: 500,
+                color: '#3e4756'
+              }}>
                 <span className="legend-dot"
-                  style={{ background: color}} />
+                  style={{ background: color }} />
                 {mood}
               </div>
             ))}
@@ -365,12 +379,12 @@ export default function Moods({ user }: { user: any }) {
         <div className="moods-card">
           <h2 className="moods-card-title">Recent Logs</h2>
           {moods.length === 0 ? (
-            <p style={{ color:'#94a3b8', fontSize:14 }}>No moods logged yet.</p>
+            <p style={{ color: '#94a3b8', fontSize: 14 }}>No moods logged yet.</p>
           ) : (
             moods.map((m, i) => (
               <div key={i} className="log-entry"
                 style={{ '--mood-color': MOOD_COLORS[m.mood_type] ?? DEFAULT_COLOR } as React.CSSProperties}>
-                <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <p className="log-mood">{m.mood_type}</p>
                     <p className="log-time">{new Date(m.logged_at).toLocaleString()}</p>
