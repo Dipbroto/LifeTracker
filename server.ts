@@ -60,12 +60,12 @@ async function startServer() {
       const hashedPassword = await bcrypt.hash(password, 10);
       
       const result = await query(
-        'INSERT INTO users (username, email, password_hash, first_name, last_name) VALUES ($1, $2, $3, $4, $5) RETURNING user_id, username, email, first_name, last_name',
+        'INSERT INTO users (username, email, password_hash, first_name, last_name) VALUES ($1, $2, $3, $4, $5) RETURNING user_id, username, email, first_name, last_name, role',
         [username, email, hashedPassword, first_name, last_name]
       );
       
       const user = result.rows[0];
-      const token = jwt.sign({ user_id: user.user_id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+      const token = jwt.sign({ user_id: user.user_id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
       
       res.json({ token, user });
     } catch (error: any) {
@@ -94,7 +94,7 @@ async function startServer() {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
       
-      const token = jwt.sign({ user_id: user.user_id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
+      const token = jwt.sign({ user_id: user.user_id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '24h' });
       
       // Remove password_hash from response
       delete user.password_hash;
@@ -108,7 +108,7 @@ async function startServer() {
   // Get current user
   app.get('/api/user', authenticateToken, async (req: any, res: any) => {
     try {
-      const result = await query('SELECT user_id, username, email, first_name, last_name, phone_number, created_at FROM users WHERE user_id = $1', [req.user.user_id]);
+      const result = await query('SELECT user_id, username, email, first_name, last_name, phone_number, role, created_at FROM users WHERE user_id = $1', [req.user.user_id]);
       if (result.rows.length === 0) {
         return res.status(404).json({ error: 'User not found' });
       }
@@ -888,6 +888,138 @@ async function startServer() {
       );
       res.json(result.rows);
     } catch (error) {
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+
+    // ── Admin middleware ──────────────────────────────────────
+  const requireAdmin = (req: any, res: any, next: any) => {
+    if (req.user?.role !== 'admin') return res.sendStatus(403);
+    next();
+  };
+
+  // ── Admin Routes ──────────────────────────────────────────
+
+  // Movies
+  app.post('/api/admin/movies', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { title, genre, imdb_rating, duration_minutes, release_year } = req.body;
+      const result = await query(
+        `INSERT INTO movies (title, genre, imdb_rating, duration_minutes, release_year)
+        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+        [title, genre, imdb_rating || null, duration_minutes || null, release_year || null]
+      );
+      res.json(result.rows[0]);
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/admin/movies/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const result = await query(
+        'DELETE FROM movies WHERE watch_id = $1 RETURNING *',
+        [parseInt(req.params.id)]
+      );
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Movie not found' });
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Workouts
+  app.post('/api/admin/workouts', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { workout_name, muscle_group, equipment, workout_type } = req.body;
+      const result = await query(
+        `INSERT INTO workouts (workout_name, muscle_group, equipment, workout_type)
+        VALUES ($1, $2, $3, $4) RETURNING *`,
+        [workout_name, muscle_group || null, equipment || null, workout_type]
+      );
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      console.error(error);
+      if (error.code === '23505') return res.status(400).json({ error: 'Workout name already exists' });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/admin/workouts/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const result = await query(
+        'DELETE FROM workouts WHERE workout_id = $1 RETURNING *',
+        [parseInt(req.params.id)]
+      );
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Workout not found' });
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Classes
+  app.post('/api/admin/classes', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { course_name, course_code, credit, class_type, room_number, building_name } = req.body;
+      const result = await query(
+        `INSERT INTO class_routine (course_name, course_code, credit, class_type, room_number, building_name)
+        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+        [course_name, course_code, parseInt(credit), class_type, room_number || null, building_name || null]
+      );
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      console.error(error);
+      if (error.code === '23505') return res.status(400).json({ error: 'Course code already exists' });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/admin/classes/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const result = await query(
+        'DELETE FROM class_routine WHERE class_id = $1 RETURNING *',
+        [parseInt(req.params.id)]
+      );
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Class not found' });
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // Medicines
+  app.post('/api/admin/medicines', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const { medicine_name, medicine_type, description } = req.body;
+      const result = await query(
+        `INSERT INTO medicine (medicine_name, medicine_type, description)
+        VALUES ($1, $2, $3) RETURNING *`,
+        [medicine_name, medicine_type, description || null]
+      );
+      res.json(result.rows[0]);
+    } catch (error: any) {
+      console.error(error);
+      if (error.code === '23505') return res.status(400).json({ error: 'Medicine already exists' });
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  app.delete('/api/admin/medicines/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+      const result = await query(
+        'DELETE FROM medicine WHERE medicine_id = $1 RETURNING *',
+        [parseInt(req.params.id)]
+      );
+      if (result.rowCount === 0) return res.status(404).json({ error: 'Medicine not found' });
+      res.json({ success: true });
+    } catch (error) {
+      console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
   });

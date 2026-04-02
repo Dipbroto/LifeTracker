@@ -34,6 +34,7 @@ export const initDb = async () => {
           first_name VARCHAR(50),
           last_name VARCHAR(50),
           phone_number VARCHAR(20),
+          role VARCHAR(20) DEFAULT 'user',
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
       CREATE TABLE IF NOT EXISTS movies (
@@ -173,6 +174,16 @@ export const initDb = async () => {
           PRIMARY KEY (user_id, medicine_id, start_date)
       );
     `);
+
+    const userCount = await client.query('SELECT COUNT(*) FROM users');
+    if (parseInt(userCount.rows[0].count) === 0) {
+      const bcrypt = require('bcrypt');
+      const hashedPassword = await bcrypt.hash((process.env.SEED_ADMIN_PASSWORD || ''), 10);
+      await client.query(`
+        INSERT INTO users (username, email, password_hash, first_name, last_name, role) VALUES 
+        ('admin', 'admin@example.com', $1, 'System', 'Admin', 'admin')
+      `, [hashedPassword]);
+    }
     
     // Insert some default moods if empty
     const moodCount = await client.query('SELECT COUNT(*) FROM moods');

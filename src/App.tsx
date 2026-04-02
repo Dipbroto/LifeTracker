@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 
 // Pages
 import Dashboard from './pages/Dashboard';
+import AdminDashboard from './pages/AdminDashboard';
 import Moods from './pages/Moods';
 import Sleep from './pages/Sleep';
 import Workouts from './pages/Workouts';
@@ -24,6 +25,7 @@ function Sidebar({ user, onLogout }: { user: any, onLogout: () => void }) {
 
   const links = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+    ...(user?.role === 'admin' ? [{ name: 'Admin', path: '/admin', icon: Target }] : []),
     { name: 'Moods', path: '/moods', icon: Smile },
     { name: 'Sleep', path: '/sleep', icon: Moon },
     { name: 'Workouts', path: '/workouts', icon: Dumbbell },
@@ -166,6 +168,7 @@ export default function App() {
             <main className="flex-1 overflow-x-hidden overflow-y-auto bg-zinc-50 p-6">
               <Routes>
                 <Route path="/" element={<Dashboard user={user} />} />
+                  {user?.role === 'admin' && <Route path="/admin" element={<AdminDashboard user={user} />} />}
                 <Route path="/moods" element={<Moods user={user} />} />
                 <Route path="/sleep" element={<Sleep user={user} />} />
                 <Route path="/workouts" element={<Workouts user={user} />} />
