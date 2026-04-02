@@ -170,7 +170,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
   return (
     <div className={styles.root}>
 
-      {/* ── Saving overlay ── */}
       {saving && (
         <div className={styles.savingOverlay}>
           <div className={styles.savingCard}>
@@ -192,7 +191,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
               {selectedContact.blood_type && `Blood type ${selectedContact.blood_type}`}
             </p>
 
-            {/* ── Edit form ── */}
             <p className={styles.modalSectionTitle}>Edit Information</p>
             <form onSubmit={handleUpdate}>
               <div className={styles.modalGrid}>
@@ -265,7 +263,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
 
             <hr className={styles.modalDivider} />
 
-            {/* ── Delete ── */}
             {!confirmDelete ? (
               <button
                 className={styles.modalDanger}
@@ -308,7 +305,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Emergency</span>
           <h1 className={styles.heroTitle}>Your <em>contacts</em></h1>
@@ -317,18 +313,6 @@ export default function EmergencyContacts({ user }: { user: any }) {
             <div>
               <span className={styles.heroStatNum}>{total}</span>
               <span className={styles.heroStatLbl}>Total</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{withPhone}</span>
-              <span className={styles.heroStatLbl}>With Phone</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{withBlood}</span>
-              <span className={styles.heroStatLbl}>Blood Type Known</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{allRelations.length - 1}</span>
-              <span className={styles.heroStatLbl}>Relation Types</span>
             </div>
           </div>
         </div>
