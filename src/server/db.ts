@@ -185,7 +185,6 @@ export const initDb = async () => {
       `, [hashedPassword]);
     }
     
-    // Insert some default moods if empty
     const moodCount = await client.query('SELECT COUNT(*) FROM moods');
     if (parseInt(moodCount.rows[0].count) === 0) {
       await client.query(`
@@ -200,7 +199,6 @@ export const initDb = async () => {
       `);
     }
 
-    // Insert some default workouts if empty
     const workoutCount = await client.query('SELECT COUNT(*) FROM workouts');
     if (parseInt(workoutCount.rows[0].count) === 0) {
       await client.query(`
@@ -213,7 +211,7 @@ export const initDb = async () => {
       `);
     }
 
-    // Insert some default movies if empty
+
     const movieCount = await client.query('SELECT COUNT(*) FROM movies');
     if (parseInt(movieCount.rows[0].count) === 0) {
       await client.query(`
@@ -231,7 +229,7 @@ export const initDb = async () => {
       `);
     }
 
-    // Insert some default classes if empty
+  
     const classCount = await client.query('SELECT COUNT(*) FROM class_routine');
     if (parseInt(classCount.rows[0].count) === 0) {
       await client.query(`
@@ -249,7 +247,7 @@ export const initDb = async () => {
       `);
     }
 
-    // Insert some default medicines if empty
+   
     const medicineCount = await client.query('SELECT COUNT(*) FROM medicine');
     if (parseInt(medicineCount.rows[0].count) === 0) {
       await client.query(`
