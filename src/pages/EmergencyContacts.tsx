@@ -172,7 +172,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
         </div>
       )}
 
-      {/* ── Edit / Delete modal ── */}
+      {}
       {selectedContact && (
         <div className={styles.modalBackdrop} onClick={closeModal}>
           <div className={styles.modalCard} onClick={e => e.stopPropagation()}>
@@ -309,7 +309,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Add New Contact ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add New Contact</h2>
           <form onSubmit={handleSubmit}>
@@ -366,7 +366,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Contacts List ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Your Contacts</h2>
 
@@ -471,7 +471,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
                         </div>
                       )}
                     </div>
-                    {/* Edit hint */}
+                    {}
                     <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
                       Click to edit or delete
                     </div>
