@@ -15,7 +15,7 @@ const pool = new Pool({
 });
 
 pool.on('connect', () => {
-  console.log('🐘 PostgreSQL Pool connected');
+  console.log('Database connected');
 });
 
 export const query = (text: string, params?: any[]) => pool.query(text, params);
