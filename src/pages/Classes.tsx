@@ -222,7 +222,7 @@ export default function Classes({ user }: { user: any }) {
         </div>
       )}
 
-      {/* ── Cell modal ── */}
+      {}
       {modal.open && (
         <div className={styles.modalBackdrop} onClick={closeModal}>
           <div className={styles.modalCard} onClick={e => e.stopPropagation()}>
@@ -236,7 +236,7 @@ export default function Classes({ user }: { user: any }) {
 
             <div className={styles.modalGrid}>
 
-              {/* Assigned time info */}
+              {}
               <div style={{
                 gridColumn: '1/-1', padding: '10px 14px',
                 background: '#f1f0fe', borderRadius: 10, marginBottom: 4
@@ -249,7 +249,7 @@ export default function Classes({ user }: { user: any }) {
                 </span>
               </div>
 
-              {/* Course */}
+              {}
               <div style={{ gridColumn: '1/-1' }}>
                 <label className={styles.label}>Course</label>
                 <select className={styles.select} value={form.class_id}
@@ -262,7 +262,7 @@ export default function Classes({ user }: { user: any }) {
                 </select>
               </div>
 
-              {/* Instructor */}
+              {}
               <div style={{ gridColumn: '1/-1' }}>
                 <label className={styles.label}>
                   Instructor{' '}
@@ -300,7 +300,7 @@ export default function Classes({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Class Routine</span>
           <h1 className={styles.heroTitle}>Your <em>schedule</em></h1>
@@ -321,7 +321,7 @@ export default function Classes({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Semester selector ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Semester</h2>
           <div className={styles.semesterRow}>
@@ -348,7 +348,7 @@ export default function Classes({ user }: { user: any }) {
           )}
         </div>
 
-        {/* ── Timetable ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>
             Routine
@@ -395,7 +395,7 @@ export default function Classes({ user }: { user: any }) {
                               {slots.length === 0 && '+'}
                             </div>
 
-                            {/* Filled slots — only first one shown (absolute positioned) */}
+                            {}
                             {slots.length > 0 && (
                               <div
                                 className={`${styles.filledCell} ${TYPE_CLASS[slots[0].class_type] ?? ''}`}
@@ -427,7 +427,7 @@ export default function Classes({ user }: { user: any }) {
             </div>
           )}
 
-          {/* Legend */}
+          {}
           {activeSem && (
             <div style={{
               display: 'flex', gap: 16, marginTop: 16,
