@@ -554,7 +554,7 @@ async function startServer() {
   });
 
   
-  // Finance (Income & Expenses)
+  // Finance (Income andExpense)
   app.get('/api/finance/summary/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -569,7 +569,7 @@ async function startServer() {
     }
   });
 
-  // GET monthly income for year
+  // GET monthly income for yr
   app.get('/api/finance/income-monthly/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
@@ -585,7 +585,7 @@ async function startServer() {
     }
   });
 
-  // GET monthly expense= for year
+  // GET monthly expense for yr
   app.get('/api/finance/expenses-monthly/:userId', async (req, res) => {
     try {
       const { userId } = req.params;
