@@ -184,7 +184,7 @@ export default function Movies({ user }: { user: any }) {
         </div>
       )}
 
-      {/* ── Movie action modal ── */}
+      {}
       {selectedMovie && (
         <div className={styles.modalBackdrop} onClick={() => setSelectedMovie(null)}>
           <div className={styles.modalCard} onClick={e => e.stopPropagation()}>
@@ -230,7 +230,7 @@ export default function Movies({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Watchlist</span>
           <h1 className={styles.heroTitle}>Your <em>watchlist</em></h1>
@@ -255,7 +255,7 @@ export default function Movies({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Add to Watchlist ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add to Watchlist</h2>
 
@@ -278,7 +278,7 @@ export default function Movies({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Rating filter */}
+          {}
           <div style={{
             display: 'flex', alignItems: 'center', gap: 12,
             marginBottom: 18, fontSize: 13, color: '#64748b'
@@ -340,7 +340,7 @@ export default function Movies({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Watch Activity Timeline ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -393,7 +393,7 @@ export default function Movies({ user }: { user: any }) {
           )}
         </div>
 
-        {/* ── Your Watchlist ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
