@@ -1,4 +1,3 @@
--- Trigger to validate goal end_date is not in the past
 CREATE OR REPLACE FUNCTION validate_goal_end_date()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -16,7 +15,6 @@ BEFORE INSERT OR UPDATE ON goals
 FOR EACH ROW
 EXECUTE FUNCTION validate_goal_end_date();
 
--- Trigger to automatically capitalize the first letter of the goal title
 CREATE OR REPLACE FUNCTION capitalize_goal_title()
 RETURNS TRIGGER AS $$
 BEGIN
