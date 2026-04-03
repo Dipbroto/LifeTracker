@@ -8,12 +8,10 @@ DROP PROCEDURE IF EXISTS upsert_class_slot(INT,INT,VARCHAR,VARCHAR,TIME,TIME,VAR
 DROP PROCEDURE IF EXISTS delete_class_slot(INT);
 DROP PROCEDURE IF EXISTS delete_class_slot(INT,INT,VARCHAR,VARCHAR);
 
--- ── Fix schema: drop old PK, add id column, new PK ─────────
 ALTER TABLE organizes DROP CONSTRAINT IF EXISTS organizes_pkey;
 ALTER TABLE organizes ADD COLUMN IF NOT EXISTS id SERIAL;
 ALTER TABLE organizes ADD PRIMARY KEY (id);
 
--- ── Trigger 1: Enforce semester format (number-number) ─────
 CREATE OR REPLACE FUNCTION validate_semester_format()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -31,7 +29,6 @@ CREATE TRIGGER trg_validate_semester
   BEFORE INSERT OR UPDATE ON organizes
   FOR EACH ROW EXECUTE FUNCTION validate_semester_format();
 
--- ── Trigger 2: Enforce end_time > start_time ───────────────
 CREATE OR REPLACE FUNCTION validate_class_time()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -48,7 +45,6 @@ CREATE TRIGGER trg_validate_time
   BEFORE INSERT OR UPDATE ON organizes
   FOR EACH ROW EXECUTE FUNCTION validate_class_time();
 
--- ── Function 1: Get full routine for a user + semester ─────
 CREATE OR REPLACE FUNCTION get_routine(
   p_user_id  INT,
   p_semester VARCHAR
@@ -104,7 +100,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 2: Get all semesters for a user ───────────────
 CREATE OR REPLACE FUNCTION get_user_semesters(p_user_id INT)
 RETURNS TABLE (semester VARCHAR) AS $$
 BEGIN
@@ -117,8 +112,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Procedure 1: Insert a class slot (plain insert) ────────
--- No upsert — allows same course multiple times on same day
 CREATE OR REPLACE PROCEDURE upsert_class_slot(
   p_user_id    INT,
   p_class_id   INT,
@@ -138,7 +131,6 @@ BEGIN
 END;
 $$;
 
--- ── Procedure 2: Delete a class slot by id ─────────────────
 CREATE OR REPLACE PROCEDURE delete_class_slot(
   p_id INT
 )
