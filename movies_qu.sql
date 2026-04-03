@@ -1,4 +1,3 @@
--- Trigger to track changes in movie watch status
 CREATE TABLE IF NOT EXISTS watches_audit (
     audit_id SERIAL PRIMARY KEY,
     user_id INT NOT NULL,
