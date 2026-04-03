@@ -74,7 +74,7 @@ export default function Dashboard({ user }: { user: any }) {
     <div className={styles.root}>
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Dashboard</span>
           <h1 className={styles.heroTitle}>
@@ -86,10 +86,10 @@ export default function Dashboard({ user }: { user: any }) {
           </p>
         </div>
 
-        {/* ── Stat cards ── */}
+        {}
         <div className={styles.statGrid}>
 
-          {/* Mood */}
+          {}
           <div className={`${styles.statCard} ${styles.statCardMood}`}>
             <div className={`${styles.statIcon} ${styles.statIconMood}`}>
               <Smile size={20} />
@@ -107,7 +107,7 @@ export default function Dashboard({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Sleep */}
+          {}
           <div className={`${styles.statCard} ${styles.statCardSleep}`}>
             <div className={`${styles.statIcon} ${styles.statIconSleep}`}>
               <Moon size={20} />
@@ -127,7 +127,7 @@ export default function Dashboard({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Workout */}
+          {}
           <div className={`${styles.statCard} ${styles.statCardWorkout}`}>
             <div className={`${styles.statIcon} ${styles.statIconWorkout}`}>
               <Activity size={20} />
@@ -145,7 +145,7 @@ export default function Dashboard({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Finance */}
+          {}
           <div className={`${styles.statCard} ${styles.statCardFinance}`}>
             <div className={`${styles.statIcon} ${styles.statIconFinance}`}>
               <DollarSign size={20} />
@@ -164,7 +164,7 @@ export default function Dashboard({ user }: { user: any }) {
 
         </div>
 
-        {/* ── Two column section ── */}
+        {}
         <div className={styles.twoCol}>
 
           {/* Recent Workouts */}
@@ -194,7 +194,7 @@ export default function Dashboard({ user }: { user: any }) {
             )}
           </div>
 
-          {/* Recent Expenses */}
+          {}
           <div className={styles.card}>
             <h2 className={styles.cardTitle}>Recent Expenses</h2>
             {expensesArray.length === 0 ? (
