@@ -158,14 +158,14 @@ export default function Finance({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Finance</span>
           <h1 className={styles.heroTitle}>Your <em>money</em></h1>
           <p className={styles.heroSub}>Track income, expenses, and stay on budget.</p>
         </div>
 
-        {/* ── Current Month Summary ── */}
+        {}
         <div className={styles.summaryGrid}>
           <div className={`${styles.summaryCard} ${styles.summaryCardBalance}`}>
             <p className={styles.summaryLabel}>Balance — {MONTH_NAMES[currentMonth - 1]}</p>
@@ -193,7 +193,7 @@ export default function Finance({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Add Income / Expense ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add Transaction</h2>
 
@@ -264,7 +264,7 @@ export default function Finance({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Income vs Expense Chart ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -329,7 +329,7 @@ export default function Finance({ user }: { user: any }) {
                         } as React.CSSProperties}
                       />
 
-                      {/* Expense bar */}
+                      {}
                       <div
                         className={styles.barSingle}
                         style={{
@@ -349,7 +349,7 @@ export default function Finance({ user }: { user: any }) {
           )}
         </div>
 
-        {/* ── Expense Breakdown by Category ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
