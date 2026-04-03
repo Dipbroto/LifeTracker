@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react
 import { LayoutDashboard, Smile, Moon, Dumbbell, DollarSign, Film, Target, Menu, X, Activity, LogOut, BookOpen, Phone, Pill, User } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
-// Pages
 import Dashboard from './pages/Dashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import Moods from './pages/Moods';
@@ -39,7 +38,7 @@ function Sidebar({ user, onLogout }: { user: any, onLogout: () => void }) {
 
   return (
     <>
-      {/* Mobile menu button */}
+      {}
       <button 
         onClick={() => setIsOpen(!isOpen)}
         className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-md shadow-md"
@@ -47,7 +46,7 @@ function Sidebar({ user, onLogout }: { user: any, onLogout: () => void }) {
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
-      {/* Sidebar */}
+      {}
       <div className={`
         fixed inset-y-0 left-0 z-40 w-64 bg-zinc-900 text-zinc-300 transition-transform duration-300 ease-in-out flex flex-col
         ${isOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0
@@ -162,7 +161,7 @@ export default function App() {
             <Sidebar user={user} onLogout={handleLogout} />
           <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
             <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-zinc-200 lg:hidden">
-              <div className="w-8"></div> {/* Spacer for mobile menu button */}
+              <div className="w-8"></div> {}
               <h1 className="text-xl font-bold text-zinc-800">LifeTracker</h1>
             </header>
             <main className="flex-1 overflow-x-hidden overflow-y-auto bg-zinc-50 p-6">
