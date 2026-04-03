@@ -1,4 +1,3 @@
--- Get sleep logs for a user within a date range
 CREATE OR REPLACE FUNCTION get_sleep_logs(p_user_id INT, p_days INT)
 RETURNS TABLE (
   sleep_id INT, user_id INT, start_time TIMESTAMP, end_time TIMESTAMP,
@@ -18,7 +17,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Get sleep summary stats for a date range
 CREATE OR REPLACE FUNCTION get_sleep_summary(p_user_id INT, p_days INT)
 RETURNS TABLE (
   avg_duration NUMERIC,

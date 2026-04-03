@@ -8,7 +8,6 @@ DROP FUNCTION IF EXISTS get_workout_chart(INT, INT, INT);
 DROP FUNCTION IF EXISTS get_workout_summary(INT);
 DROP PROCEDURE IF EXISTS log_workout_session(INT,INT,INT,INT,DECIMAL,INT,DATE,TEXT);
 
--- ── Trigger 1: Block future workout dates ──────────────────
 CREATE OR REPLACE FUNCTION check_workout_date()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -23,7 +22,6 @@ CREATE TRIGGER trg_workout_no_future
   BEFORE INSERT OR UPDATE ON workout_session
   FOR EACH ROW EXECUTE FUNCTION check_workout_date();
 
--- ── Trigger 2: Block zero/negative values ──────────────────
 CREATE OR REPLACE FUNCTION check_workout_values()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -47,7 +45,6 @@ CREATE TRIGGER trg_workout_positive
   BEFORE INSERT OR UPDATE ON workout_session
   FOR EACH ROW EXECUTE FUNCTION check_workout_values();
 
--- ── Function 1: Gym streak ─────────────────────────────────
 CREATE OR REPLACE FUNCTION get_workout_streak(p_user_id INT)
 RETURNS INT AS $$
 DECLARE
@@ -69,8 +66,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 2: Chart data — supports optional workout filter
--- p_workout_id = NULL means all workouts
 CREATE OR REPLACE FUNCTION get_workout_chart(
   p_user_id    INT,
   p_days       INT,
@@ -108,7 +103,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Function 3: Summary stats ──────────────────────────────
 CREATE OR REPLACE FUNCTION get_workout_summary(p_user_id INT)
 RETURNS TABLE (
   total_sessions BIGINT,
@@ -157,7 +151,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Procedure: Upsert a workout session ────────────────────
 CREATE OR REPLACE PROCEDURE log_workout_session(
   p_user_id          INT,
   p_workout_id       INT,
