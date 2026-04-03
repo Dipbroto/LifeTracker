@@ -166,7 +166,7 @@ export default function Goals({ user }: { user: any }) {
   return (
     <div className={styles.root}>
 
-      {/* ── Saving overlay ── */}
+      {}
       {saving && (
         <div className={styles.savingOverlay}>
           <div className={styles.savingCard}>
@@ -177,7 +177,7 @@ export default function Goals({ user }: { user: any }) {
         </div>
       )}
 
-      {/* ── Goal action modal ── */}
+      {}
       {selectedGoal && (
         <div className={styles.modalBackdrop} onClick={closeModal}>
           <div className={styles.modalCard} onClick={e => e.stopPropagation()}>
@@ -191,7 +191,7 @@ export default function Goals({ user }: { user: any }) {
                 : ''}
             </p>
 
-            {/* Complete toggle */}
+            {}
             <div className={styles.modalSection}>
               <p className={styles.modalSectionTitle}>Actions</p>
               <div className={styles.modalActions}>
@@ -215,7 +215,7 @@ export default function Goals({ user }: { user: any }) {
               </div>
             </div>
 
-            {/* Extend date */}
+            {}
             <div className={styles.modalSection}>
               <p className={styles.modalSectionTitle}>Extend Target Date</p>
               <input
@@ -234,7 +234,7 @@ export default function Goals({ user }: { user: any }) {
               </button>
             </div>
 
-            {/* Delete */}
+            {}
             {!confirmDelete ? (
               <button
                 className={styles.modalDanger}
@@ -277,7 +277,7 @@ export default function Goals({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Goal Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>goals</em></h1>
@@ -302,7 +302,7 @@ export default function Goals({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Add New Goal ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add New Goal</h2>
           <form onSubmit={handleSubmit}>
@@ -363,7 +363,7 @@ export default function Goals({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Goals List ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -406,7 +406,6 @@ export default function Goals({ user }: { user: any }) {
                 const pc = PRIORITY_COLORS[g.priority_level] ??
                   { bg: '#f1f5f9', text: '#475569', dot: '#94a3b8', var: '#94a3b8' };
 
-                // ── className strings built cleanly ──
                 const cardClass = [
                   styles.goalCard,
                   g.is_completed ? styles.goalCardCompleted : '',
@@ -435,7 +434,7 @@ export default function Goals({ user }: { user: any }) {
                       setConfirmDelete(false);
                     }}
                   >
-                    {/* Top row */}
+                    {}
                     <div className={styles.goalCardTop}>
                       <p className={styles.goalTitle}>{g.goal_title}</p>
                       <span
@@ -446,15 +445,15 @@ export default function Goals({ user }: { user: any }) {
                       </span>
                     </div>
 
-                    {/* Category */}
+                    {}
                     {g.goal_type && (
                       <p className={styles.goalType}>{g.goal_type}</p>
                     )}
 
-                    {/* Bottom */}
+                    {}
                     <div className={styles.goalCardBottom}>
 
-                      {/* Days remaining text */}
+                      {}
                       {days !== null && !g.is_completed && (
                         <span className={daysClass}>
                           {isOver
@@ -465,7 +464,7 @@ export default function Goals({ user }: { user: any }) {
                         </span>
                       )}
 
-                      {/* Warning banner — approaching */}
+                      {}
                       {(isWarn || isUrgent) && (
                         <div className={styles.warningBanner}>
                           ⚠ Deadline approaching —{' '}
@@ -475,21 +474,21 @@ export default function Goals({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {/* Warning banner — overdue */}
+                      {}
                       {isOver && (
                         <div className={styles.warningBanner}>
                           🔴 This goal is overdue
                         </div>
                       )}
 
-                      {/* Completed banner */}
+                      {}
                       {g.is_completed && (
                         <div className={styles.completedBanner}>
                           ✓ Completed
                         </div>
                       )}
 
-                      {/* Target date */}
+                      {}
                       {g.end_date && (
                         <span style={{ fontSize: 12, color: '#94a3b8' }}>
                           Target:{' '}
