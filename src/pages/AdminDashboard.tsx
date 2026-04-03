@@ -7,8 +7,6 @@ export default function AdminDashboard({ user }: { user: any }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-
-  // Form states
   const [movieForm, setMovieForm] = useState({ title: '', genre: '', imdb_rating: '', duration_minutes: '', release_year: '' });
   const [workoutForm, setWorkoutForm] = useState({ workout_name: '', muscle_group: '', equipment: '', workout_type: 'Strength' });
   const [classForm, setClassForm] = useState({ course_name: '', course_code: '', credit: '', class_type: 'Lecture', room_number: '', building_name: '' });
