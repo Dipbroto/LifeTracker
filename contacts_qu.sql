@@ -14,3 +14,11 @@ CREATE TRIGGER trg_validate_phone_number
 BEFORE INSERT OR UPDATE ON emergency_contacts
 FOR EACH ROW
 EXECUTE FUNCTION validate_phone_number();
+
+
+DROP TRIGGER IF EXISTS trg_validate_phone_number ON users;
+
+CREATE TRIGGER trg_validate_phone_number
+BEFORE INSERT OR UPDATE ON users
+FOR EACH ROW
+EXECUTE FUNCTION validate_phone_number();
