@@ -134,7 +134,7 @@ export default function Sleep({ user }: { user: any }) {
   return (
     <div className={styles.root}>
 
-      {/* ── Saving overlay ── */}
+      {}
       {saving && (
         <div className={styles.savingOverlay}>
           <div className={styles.savingCard}>
@@ -147,7 +147,7 @@ export default function Sleep({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Sleep Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>sleep</em></h1>
@@ -162,7 +162,7 @@ export default function Sleep({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Log Sleep ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Log Sleep</h2>
           <form onSubmit={handleSubmit}>
@@ -227,7 +227,7 @@ export default function Sleep({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Sleep Chart ── */}
+        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -250,7 +250,7 @@ export default function Sleep({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Legend */}
+          {}
           <div style={{ display: 'flex', gap: 16, marginBottom: 16, fontSize: 11, color: '#94a3b8' }}>
             {[
               { color: '#f87171', label: '< 5h (very short)' },
@@ -266,14 +266,14 @@ export default function Sleep({ user }: { user: any }) {
           </div>
 
           <div className={styles.chartWrap}>
-            {/* Y axis */}
+            {}
             <div className={styles.chartYAxis}>
               {[9, 7, 5, 3, 0].map(v => (
                 <span key={v} className={styles.chartYLabel}>{v}h</span>
               ))}
             </div>
 
-            {/* Bars */}
+            {}
             <div className={styles.chartBars}>
               <div className={styles.barArea}>
                 {chartData.map((d, i) => {
@@ -312,13 +312,13 @@ export default function Sleep({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Reference line note */}
+          {}
           <p style={{ fontSize: 11, color: '#94a3b8', marginTop: 16, textAlign: 'center' }}>
             Recommended: 7–9 hours · WHO guideline for adults
           </p>
         </div>
 
-        {/* ── Recent Logs ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Recent Logs</h2>
 
@@ -362,7 +362,7 @@ export default function Sleep({ user }: { user: any }) {
                     </div>
                   </div>
 
-                  {/* Sleep message */}
+                  {}
                   <div className={`${styles.msgBanner} ${msg.cls}`}>
                     {msg.text}
                   </div>

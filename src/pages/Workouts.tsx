@@ -175,7 +175,7 @@ export default function Workouts({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Gym Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>workouts</em></h1>
@@ -211,7 +211,7 @@ export default function Workouts({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Streak badge */}
+          {}
           <div className={styles.streakBadge}>
             <span className={styles.streakFlame}>🔥</span>
             <span className={styles.streakNum}>{streak}</span>
@@ -223,7 +223,7 @@ export default function Workouts({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Log Session ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Log Session</h2>
           {error && <div className={styles.errorBanner}>{error}</div>}
@@ -308,10 +308,10 @@ export default function Workouts({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Progress Chart ── */}
+        {}
         <div className={styles.card}>
 
-          {/* Header row */}
+          {}
           <div style={{
             display: 'flex', justifyContent: 'space-between',
             alignItems: 'center', marginBottom: 16
@@ -338,7 +338,7 @@ export default function Workouts({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Workout selector */}
+          {}
           <div style={{ marginBottom: 14 }}>
             <select
               className={styles.select}
@@ -355,7 +355,7 @@ export default function Workouts({ user }: { user: any }) {
             </select>
           </div>
 
-          {/* Metric toggle */}
+          {}
           <div className={styles.chartToggleRow}>
             <button
               className={`${styles.chartToggleBtn} ${chartMode === 'duration' ? styles.chartToggleBtnActive : ''}`}
@@ -380,7 +380,7 @@ export default function Workouts({ user }: { user: any }) {
             </p>
           ) : (
             <div className={styles.chartWrap}>
-              {/* Y axis */}
+              {}
               <div className={styles.chartYAxis}>
                 {yLabels.map((l, i) => (
                   <span key={i} className={styles.chartYLabel}>{l}</span>

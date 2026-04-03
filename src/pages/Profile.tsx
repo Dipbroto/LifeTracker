@@ -167,7 +167,7 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
           </form>
         </div>
 
-        {/* Password Change */}
+        {}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-zinc-200">
           <h2 className="text-xl font-semibold text-zinc-800 flex items-center mb-6">
             <Lock className="mr-2 text-emerald-500" size={24} />
