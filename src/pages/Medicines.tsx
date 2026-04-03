@@ -207,7 +207,7 @@ export default function Medicines({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {/* ── Hero ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Medicine Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>medicines</em></h1>
@@ -232,7 +232,7 @@ export default function Medicines({ user }: { user: any }) {
           </div>
         </div>
 
-        {/* ── Add Medicine ── */}
+        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add Medicine</h2>
           {formError && <div className={styles.errorBanner}>{formError}</div>}
@@ -373,7 +373,7 @@ export default function Medicines({ user }: { user: any }) {
                 return (
                   <div key={med.medicine_id} className={styles.medCard}>
 
-                    {/* Header */}
+                    {}
                     <div className={styles.medCardHeader}>
                       <div>
                         <p className={styles.medName}>{med.medicine_name}</p>
@@ -390,12 +390,12 @@ export default function Medicines({ user }: { user: any }) {
 
                     <div className={styles.medCardBody}>
 
-                      {/* Description */}
+                      {}
                       {med.description && (
                         <p className={styles.medDesc}>{med.description}</p>
                       )}
 
-                      {/* Frequency + daily doses */}
+                      {}
                       <div className={styles.medRow}>
                         <span className={styles.medRowLabel}>Frequency</span>
                         <span className={styles.medRowValue}>
@@ -409,7 +409,7 @@ export default function Medicines({ user }: { user: any }) {
                         </span>
                       </div>
 
-                      {/* Doses progress */}
+                      {}
                       <div className={styles.progressWrap}>
                         <div className={styles.progressLabel}>
                           <span>{med.doses_taken} taken</span>
@@ -441,7 +441,7 @@ export default function Medicines({ user }: { user: any }) {
                         </span>
                       </div>
 
-                      {/* Days remaining */}
+                      {}
                       {med.days_remaining !== null && !med.is_completed && (
                         <div className={styles.medRow}>
                           <span className={styles.medRowLabel}>Days left</span>
@@ -454,7 +454,7 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {/* Status banners */}
+                      {}
                       {med.is_overdue && (
                         <div className={styles.overdueBanner}>
                           🔴 Overdue — end date passed but course not complete
@@ -472,14 +472,14 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {/* Dose error */}
+                      {}
                       {doseErr && (
                         <div className={styles.errorBanner} style={{ margin: 0 }}>
                           {doseErr}
                         </div>
                       )}
 
-                      {/* Dose buttons — only for ongoing */}
+                      {}
                       {!med.is_completed && (
                         <div className={styles.doseRow}>
                           {DOSE_SLOTS.map((slot, idx) => {
@@ -506,7 +506,7 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {/* Mark complete button */}
+                      {}
                       {!med.is_completed && (
                         <button
                           className={styles.completeBtn}
