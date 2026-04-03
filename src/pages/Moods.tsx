@@ -198,7 +198,7 @@ export default function Moods({ user }: { user: any }) {
         .legend-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
       `}</style>
 
-      {/* ── Saving overlay ── */}
+      {}
       {saving && (
         <div className="saving-overlay">
           <div className="saving-card">
@@ -213,18 +213,18 @@ export default function Moods({ user }: { user: any }) {
 
       <div className="moods-root">
 
-        {/* ── Hero ── */}
+        {}
         <div className="moods-hero">
           <span className="moods-hero-badge">Daily Check-in</span>
           <h1 className="moods-hero-title">How are you <em>feeling</em>?</h1>
           <p className="moods-hero-sub">Track your emotional journey — one day at a time.</p>
         </div>
 
-        {/* ── Log Mood ── */}
+        {}
         <div className="moods-card">
           <h2 className="moods-card-title">Log Today's Mood</h2>
 
-          {/* Today notice */}
+          {}
           {hasLoggedToday && (
             <div className="today-notice">
               <span className="today-dot" />
@@ -292,7 +292,7 @@ export default function Moods({ user }: { user: any }) {
           </form>
         </div>
 
-        {/* ── Mood Chart ── */}
+        {}
         <div className="moods-card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
             <h2 className="moods-card-title" style={{ margin: 0 }}>Intensity Over Time</h2>
@@ -305,10 +305,10 @@ export default function Moods({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* Chart with Y-axis */}
+          {}
           <div style={{ display: 'flex', gap: 12 }}>
 
-            {/* ── Y-axis labels ── */}
+            {}
             <div style={{
               display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
               paddingBottom: 28, alignItems: 'flex-end', flexShrink: 0
@@ -318,7 +318,7 @@ export default function Moods({ user }: { user: any }) {
               ))}
             </div>
 
-            {/* ── Bars ── */}
+            {}
             <div style={{ flex: 1 }}>
               {moods.length === 0 ? (
                 <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 14, padding: '32px 0' }}>
@@ -357,7 +357,7 @@ export default function Moods({ user }: { user: any }) {
             </div>
           </div>
 
-          {/* ── Legend — always shows all moods ── */}
+          {}
           <div style={{
             display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20,
             paddingTop: 16, borderTop: '1px solid #f1f5f9'
