@@ -20,6 +20,11 @@ const EMPTY_FORM: FormShape = {
   blood_type: '', email: '', address: ''
 };
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function EmergencyContacts({ user }: { user: any }) {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +43,9 @@ export default function EmergencyContacts({ user }: { user: any }) {
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`/api/emergency-contacts/${user.user_id}`);
+      const res = await fetch(`/api/emergency-contacts/${user.user_id}`, {
+        headers: authHeaders()
+      });
       const data = await res.json();
       setContacts(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -51,8 +58,8 @@ export default function EmergencyContacts({ user }: { user: any }) {
     try {
       await fetch('/api/emergency-contacts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id, ...formData })
+        headers: authHeaders(),
+        body: JSON.stringify({ ...formData })
       });
       setFormData(EMPTY_FORM);
       await fetchData();
@@ -68,8 +75,8 @@ export default function EmergencyContacts({ user }: { user: any }) {
     try {
       await fetch(`/api/emergency-contacts/${selectedContact.contact_id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id, ...editData })
+        headers: authHeaders(),
+        body: JSON.stringify({ ...editData })
       });
       await fetchData();
     } catch (e) { console.error(e); }
@@ -84,8 +91,7 @@ export default function EmergencyContacts({ user }: { user: any }) {
     try {
       await fetch(`/api/emergency-contacts/${selectedContact.contact_id}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id })
+        headers: authHeaders(),
       });
       await fetchData();
     } catch (e) { console.error(e); }

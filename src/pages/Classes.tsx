@@ -10,6 +10,11 @@ const TYPE_CLASS: Record<string, string> = {
   Tutorial: styles.typeTutorial,
 };
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 function fmtTime(t: string): string {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
@@ -65,8 +70,8 @@ export default function Classes({ user }: { user: any }) {
   const fetchInit = async () => {
     try {
       const [classesRes, semRes] = await Promise.all([
-        fetch('/api/classes'),
-        fetch(`/api/semesters/${user.user_id}`)
+        fetch('/api/classes', { headers: authHeaders() }),
+        fetch(`/api/semesters/${user.user_id}`, { headers: authHeaders() })
       ]);
       const classes = await classesRes.json();
       const sems = await semRes.json();
@@ -80,7 +85,8 @@ export default function Classes({ user }: { user: any }) {
   const fetchRoutine = async (sem: string) => {
     try {
       const res = await fetch(
-        `/api/organizes/${user.user_id}?semester=${encodeURIComponent(sem)}`
+        `/api/organizes/${user.user_id}?semester=${encodeURIComponent(sem)}`,
+        { headers: authHeaders() }
       );
       const data = await res.json();
       setRoutine(Array.isArray(data) ? data : []);
@@ -141,20 +147,19 @@ export default function Classes({ user }: { user: any }) {
     const h = String(modal.hour).padStart(2, '0');
     const h1 = String(modal.hour + 1).padStart(2, '0');
     const startTime = `${h}:00`;
-    const endTime = `${h1}:00`;
+    const endTime   = `${h1}:00`;
     setSaving(true);
     try {
       const res = await fetch('/api/organizes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          user_id: user.user_id,
-          class_id: parseInt(form.class_id),
+          class_id:   parseInt(form.class_id),
           instructor: form.instructor || null,
-          class_day: modal.day,
+          class_day:  modal.day,
           start_time: startTime,
-          end_time: endTime,
-          semester: activeSem,
+          end_time:   endTime,
+          semester:   activeSem,
         })
       });
       const data = await res.json();
@@ -171,7 +176,7 @@ export default function Classes({ user }: { user: any }) {
     try {
       await fetch('/api/organizes', {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ id: modal.existing.id })
       });
       closeModal();

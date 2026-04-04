@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { Activity, Moon, DollarSign, Smile } from 'lucide-react';
 import styles from '../styles/dashboard.module.css';
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Dashboard({ user }: { user: any }) {
   const [stats, setStats] = useState<any>({
     moods: [],
@@ -14,33 +19,33 @@ export default function Dashboard({ user }: { user: any }) {
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/mood-status/${user.user_id}`).then(r => r.json()),
-      fetch(`/api/sleep/${user.user_id}`).then(r => r.json()),
-      fetch(`/api/finance/summary/${user.user_id}`).then(r => r.json()),
-      fetch(`/api/finance/${user.user_id}`).then(r => r.json()),
-      fetch(`/api/workout-sessions/${user.user_id}`).then(r => r.json())
+      fetch(`/api/mood-status/${user.user_id}`,  { headers: authHeaders() }).then(r => r.json()),
+      fetch(`/api/sleep/${user.user_id}`,         { headers: authHeaders() }).then(r => r.json()),
+      fetch(`/api/finance/summary/${user.user_id}`,{ headers: authHeaders() }).then(r => r.json()),
+      fetch(`/api/finance/${user.user_id}`,       { headers: authHeaders() }).then(r => r.json()),
+      fetch(`/api/workout-sessions/${user.user_id}`,{ headers: authHeaders() }).then(r => r.json())
     ]).then(([moods, sleep, financeSummary, financeList, workouts]) => {
       setStats({ moods, sleep, finance: financeSummary, financeList, workouts });
     }).catch(console.error)
       .finally(() => setLoading(false));
   }, [user.user_id]);
 
-  const recentMood = Array.isArray(stats.moods) ? stats.moods[0] : undefined;
-  const recentSleep = Array.isArray(stats.sleep) ? stats.sleep[0] : undefined;
-  const workoutsArray = Array.isArray(stats.workouts) ? stats.workouts : [];
+  const recentMood    = Array.isArray(stats.moods)   ? stats.moods[0]    : undefined;
+  const recentSleep   = Array.isArray(stats.sleep)   ? stats.sleep[0]    : undefined;
+  const workoutsArray = Array.isArray(stats.workouts) ? stats.workouts    : [];
   const recentWorkout = workoutsArray[0];
   const expensesArray = Array.isArray(stats.financeList?.expenses)
     ? stats.financeList.expenses : [];
 
-  const balance = parseFloat(stats.finance?.balance ?? 0);
-  const totalIncome = parseFloat(stats.finance?.total_income ?? 0);
+  const balance       = parseFloat(stats.finance?.balance       ?? 0);
+  const totalIncome   = parseFloat(stats.finance?.total_income  ?? 0);
   const totalExpenses = parseFloat(stats.finance?.total_expenses ?? 0);
 
   const currentMonthLabel = new Date().toLocaleString('en-US', {
     month: 'long', year: 'numeric'
   });
 
-  const hour = new Date().getHours();
+  const hour     = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
   if (loading) return (

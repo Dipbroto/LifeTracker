@@ -5,10 +5,10 @@ const PRIORITY_ORDER = ['Critical', 'High', 'Medium', 'Low', 'Completed'];
 
 const PRIORITY_COLORS: Record<string, { bg: string; text: string; dot: string; var: string }> = {
   Critical: { bg: 'rgba(239,68,68,.12)', text: '#991b1b', dot: '#ef4444', var: '#ef4444' },
-  High: { bg: 'rgba(249,115,22,.12)', text: '#9a3412', dot: '#f97316', var: '#f97316' },
-  Medium: { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24', var: '#fbbf24' },
-  Low: { bg: 'rgba(148,163,184,.12)', text: '#475569', dot: '#94a3b8', var: '#94a3b8' },
-  Completed: { bg: 'rgba(80, 88, 100, 0.12)', text: '#3bad51', dot: '#313b48', var: '#55b053' },
+  High:     { bg: 'rgba(249,115,22,.12)', text: '#9a3412', dot: '#f97316', var: '#f97316' },
+  Medium:   { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24', var: '#fbbf24' },
+  Low:      { bg: 'rgba(148,163,184,.12)', text: '#475569', dot: '#94a3b8', var: '#94a3b8' },
+  Completed:{ bg: 'rgba(80, 88, 100, 0.12)', text: '#3bad51', dot: '#313b48', var: '#55b053' },
 };
 
 const ALL_PRIORITIES = ['All', 'Critical', 'High', 'Medium', 'Low', 'Completed'];
@@ -23,27 +23,34 @@ function getDaysRemaining(endDate: string | null): number | null {
   return Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Goals({ user }: { user: any }) {
-  const [goals, setGoals] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState('All');
+  const [goals, setGoals]         = useState<any[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [saving, setSaving]       = useState(false);
+  const [filter, setFilter]       = useState('All');
   const [selectedGoal, setSelectedGoal] = useState<any | null>(null);
-  const [newEndDate, setNewEndDate] = useState('');
+  const [newEndDate, setNewEndDate]     = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [formData, setFormData] = useState({
-    goal_title: '',
-    goal_type: '',
+    goal_title:     '',
+    goal_type:      '',
     priority_level: 'Medium',
-    end_date: ''
+    end_date:       ''
   });
 
   useEffect(() => { fetchData(); }, [user.user_id]);
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`/api/goals/${user.user_id}`);
+      const res = await fetch(`/api/goals/${user.user_id}`, {
+        headers: authHeaders()
+      });
       const data = await res.json();
       setGoals(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -56,9 +63,8 @@ export default function Goals({ user }: { user: any }) {
     try {
       await fetch('/api/goals', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          user_id: user.user_id,
           ...formData,
           end_date: formData.end_date || null
         })
@@ -74,12 +80,10 @@ export default function Goals({ user }: { user: any }) {
     setSaving(true);
     setSelectedGoal(null);
     try {
-      const res = await fetch(`/api/goals/${selectedGoal.goal_id}/complete`, {
+      await fetch(`/api/goals/${selectedGoal.goal_id}/complete`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id })
+        headers: authHeaders(),
       });
-      const data = await res.json();
       await fetchData();
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -92,8 +96,8 @@ export default function Goals({ user }: { user: any }) {
     try {
       await fetch(`/api/goals/${selectedGoal.goal_id}/extend`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ end_date: newEndDate, user_id: user.user_id })
+        headers: authHeaders(),
+        body: JSON.stringify({ end_date: newEndDate })
       });
       setNewEndDate('');
       await fetchData();
@@ -109,8 +113,7 @@ export default function Goals({ user }: { user: any }) {
     try {
       await fetch(`/api/goals/${selectedGoal.goal_id}`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id })
+        headers: authHeaders(),
       });
       await fetchData();
     } catch (e) { console.error(e); }
@@ -136,10 +139,10 @@ export default function Goals({ user }: { user: any }) {
     return sortedGoals.filter(g => g.priority_level === filter && !g.is_completed);
   }, [sortedGoals, filter]);
 
-  const total = goals.length;
+  const total     = goals.length;
   const completed = goals.filter(g => g.is_completed).length;
-  const active = goals.filter(g => !g.is_completed).length;
-  const critical = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
+  const active    = goals.filter(g => !g.is_completed).length;
+  const critical  = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
 
   const closeModal = () => {
     setSelectedGoal(null);

@@ -7,24 +7,29 @@ const MONTH_NAMES = [
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-const currentYear = new Date().getFullYear();
+const currentYear  = new Date().getFullYear();
 const currentMonth = new Date().getMonth() + 1;
 
 function fmt(n: number): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Finance({ user }: { user: any }) {
-  const [summary, setSummary] = useState<any>({});
+  const [summary, setSummary]             = useState<any>({});
   const [incomeMonthly, setIncomeMonthly] = useState<any[]>([]);
   const [expenseMonthly, setExpenseMonthly] = useState<any[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'expense' | 'income'>('expense');
-  const [chartYear, setChartYear] = useState(currentYear);
-  const [catMonth, setCatMonth] = useState(currentMonth);
+  const [categories, setCategories]       = useState<any[]>([]);
+  const [loading, setLoading]             = useState(true);
+  const [saving, setSaving]               = useState(false);
+  const [error, setError]                 = useState('');
+  const [activeTab, setActiveTab]         = useState<'expense' | 'income'>('expense');
+  const [chartYear, setChartYear]         = useState(currentYear);
+  const [catMonth, setCatMonth]           = useState(currentMonth);
 
   const [formData, setFormData] = useState({
     amount: '', sourceOrCategory: '', note: ''
@@ -43,10 +48,10 @@ export default function Finance({ user }: { user: any }) {
   const fetchAll = async (year = chartYear) => {
     try {
       const [sumRes, incRes, expRes, catRes] = await Promise.all([
-        fetch(`/api/finance/summary/${user.user_id}`),
-        fetch(`/api/finance/income-monthly/${user.user_id}?year=${year}`),
-        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${year}`),
-        fetch(`/api/finance/category/${user.user_id}?year=${year}&month=${catMonth}`)
+        fetch(`/api/finance/summary/${user.user_id}`,                              { headers: authHeaders() }),
+        fetch(`/api/finance/income-monthly/${user.user_id}?year=${year}`,          { headers: authHeaders() }),
+        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${year}`,        { headers: authHeaders() }),
+        fetch(`/api/finance/category/${user.user_id}?year=${year}&month=${catMonth}`, { headers: authHeaders() })
       ]);
       setSummary(await sumRes.json());
       setIncomeMonthly(await incRes.json());
@@ -59,8 +64,8 @@ export default function Finance({ user }: { user: any }) {
   const fetchMonthly = async () => {
     try {
       const [incRes, expRes] = await Promise.all([
-        fetch(`/api/finance/income-monthly/${user.user_id}?year=${chartYear}`),
-        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${chartYear}`)
+        fetch(`/api/finance/income-monthly/${user.user_id}?year=${chartYear}`,  { headers: authHeaders() }),
+        fetch(`/api/finance/expenses-monthly/${user.user_id}?year=${chartYear}`,{ headers: authHeaders() })
       ]);
       setIncomeMonthly(await incRes.json());
       setExpenseMonthly(await expRes.json());
@@ -70,7 +75,8 @@ export default function Finance({ user }: { user: any }) {
   const fetchCategories = async () => {
     try {
       const res = await fetch(
-        `/api/finance/category/${user.user_id}?year=${chartYear}&month=${catMonth}`
+        `/api/finance/category/${user.user_id}?year=${chartYear}&month=${catMonth}`,
+        { headers: authHeaders() }
       );
       setCategories(await res.json());
     } catch (e) { console.error(e); }
@@ -88,16 +94,19 @@ export default function Finance({ user }: { user: any }) {
       const endpoint = activeTab === 'income' ? '/api/income' : '/api/expenses';
       const body = activeTab === 'income'
         ? {
-          user_id: user.user_id, amount: parseFloat(formData.amount),
-          source: formData.sourceOrCategory, note: formData.note
-        }
+            amount:   parseFloat(formData.amount),
+            source:   formData.sourceOrCategory,
+            note:     formData.note
+          }
         : {
-          user_id: user.user_id, amount: parseFloat(formData.amount),
-          category: formData.sourceOrCategory, note: formData.note
-        };
+            amount:   parseFloat(formData.amount),
+            category: formData.sourceOrCategory,
+            note:     formData.note
+          };
 
       const res = await fetch(endpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: authHeaders(),
         body: JSON.stringify(body)
       });
       const data = await res.json();
@@ -116,16 +125,16 @@ export default function Finance({ user }: { user: any }) {
 
     return MONTHS.map((name, idx) => ({
       name,
-      income: incMap[idx + 1] ?? 0,
+      income:  incMap[idx + 1] ?? 0,
       expense: expMap[idx + 1] ?? 0,
     }));
   }, [incomeMonthly, expenseMonthly]);
 
   const maxVal = Math.max(...chartData.map(d => Math.max(d.income, d.expense)), 1);
 
-  const totalIncome = parseFloat(summary.total_income ?? 0);
-  const totalExpenses = parseFloat(summary.total_expenses ?? 0);
-  const balance = parseFloat(summary.balance ?? 0);
+  const totalIncome    = parseFloat(summary.total_income    ?? 0);
+  const totalExpenses  = parseFloat(summary.total_expenses  ?? 0);
+  const balance        = parseFloat(summary.balance         ?? 0);
 
   if (loading) return (
     <div className={styles.root}>
