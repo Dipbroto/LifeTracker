@@ -105,7 +105,6 @@ async function startServer() {
     }
   });
 
-
   app.put('/api/user', authenticateToken, async (req: any, res: any) => {
     try {
       const { first_name, last_name, phone_number } = req.body;
@@ -122,22 +121,30 @@ async function startServer() {
     }
   });
 
+  // COMMIT ROLLBACK ADDED HERE
   app.put('/api/user/password', authenticateToken, async (req: any, res: any) => {
+    await query('BEGIN');
     try {
       const { current_password, new_password } = req.body;
 
       const userResult = await query('SELECT password_hash FROM users WHERE user_id = $1', [req.user.user_id]);
-      if (userResult.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+      if (userResult.rows.length === 0) {
+        return res.status(404).json({ error: 'User not found' });
+      }
 
       const validPassword = await bcrypt.compare(current_password, userResult.rows[0].password_hash);
-      if (!validPassword) return res.status(401).json({ error: 'Invalid current password' });
+      if (!validPassword) {
+        return res.status(401).json({ error: 'Invalid current password' });
+      }
 
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(new_password, salt);
 
       await query('UPDATE users SET password_hash = $1 WHERE user_id = $2', [hashedPassword, req.user.user_id]);
+      await query('COMMIT');
       res.json({ message: 'Password updated successfully' });
     } catch (error) {
+      await query('ROLLBACK');
       res.status(500).json({ error: 'Database error' });
     }
   });
@@ -385,7 +392,6 @@ async function startServer() {
     }
   });
 
-
   app.get('/api/movies', authenticateToken, async (req: any, res: any) => {
     try {
       const result = await query('SELECT * FROM movies ORDER BY title ASC');
@@ -394,7 +400,6 @@ async function startServer() {
       res.status(500).json({ error: 'Database error' });
     }
   });
-
 
   app.patch('/api/watches/update/:watch_id', authenticateToken, async (req: any, res: any) => {
     try {
@@ -643,7 +648,6 @@ async function startServer() {
     }
   });
 
-
   app.post('/api/expenses', authenticateToken, async (req: any, res: any) => {
     try {
       const { amount, category, note } = req.body;
@@ -675,7 +679,6 @@ async function startServer() {
     }
   });
 
-
   app.get('/api/workouts', authenticateToken, async (req: any, res: any) => {
     try {
       const result = await query(
@@ -687,7 +690,6 @@ async function startServer() {
     }
   });
 
-  
   app.get('/api/workout-summary/:userId', authenticateToken, async (req: any, res: any) => {
     try {
       const { userId } = req.params;
@@ -706,7 +708,6 @@ async function startServer() {
     }
   });
 
- 
   app.get('/api/workout-chart/:userId', authenticateToken, async (req: any, res: any) => {
     try {
       const { userId } = req.params;
@@ -726,7 +727,6 @@ async function startServer() {
     }
   });
 
-
   app.get('/api/workout-sessions/:userId', authenticateToken, async (req: any, res: any) => {
     try {
       const { userId } = req.params;
@@ -744,7 +744,6 @@ async function startServer() {
       res.status(500).json({ error: 'Database error' });
     }
   });
-
 
   app.post('/api/workout-sessions', authenticateToken, async (req: any, res: any) => {
     try {
@@ -777,7 +776,6 @@ async function startServer() {
     }
   });
 
-
   app.post('/api/goals', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_title, goal_type, priority_level, end_date } = req.body;
@@ -792,7 +790,6 @@ async function startServer() {
     }
   });
 
- 
   app.patch('/api/goals/:goal_id/complete', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
@@ -812,7 +809,6 @@ async function startServer() {
     }
   });
 
-  
   app.patch('/api/goals/:goal_id/extend', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
@@ -833,7 +829,6 @@ async function startServer() {
     }
   });
 
-
   app.delete('/api/goals/:goal_id', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
@@ -850,7 +845,6 @@ async function startServer() {
     }
   });
 
- 
   app.get('/api/goals/:userId', authenticateToken, async (req: any, res: any) => {
     try {
       const { userId } = req.params;
@@ -878,7 +872,6 @@ async function startServer() {
     next();
   };
 
-
   app.post('/api/admin/movies', authenticateToken, requireAdmin, async (req, res) => {
     try {
       const { title, genre, imdb_rating, duration_minutes, release_year } = req.body;
@@ -894,7 +887,6 @@ async function startServer() {
     }
   });
 
-
   app.delete('/api/admin/movies/:id', authenticateToken, requireAdmin, async (req, res) => {
     try {
       const result = await query(
@@ -909,7 +901,6 @@ async function startServer() {
     }
   });
 
- 
   app.post('/api/admin/workouts', authenticateToken, requireAdmin, async (req, res) => {
     try {
       const { workout_name, muscle_group, equipment, workout_type } = req.body;
@@ -940,7 +931,6 @@ async function startServer() {
     }
   });
 
-  
   app.post('/api/admin/classes', authenticateToken, requireAdmin, async (req, res) => {
     try {
       const { course_name, course_code, credit, class_type, room_number, building_name } = req.body;
@@ -971,7 +961,6 @@ async function startServer() {
     }
   });
 
-  
   app.post('/api/admin/medicines', authenticateToken, requireAdmin, async (req, res) => {
     try {
       const { medicine_name, medicine_type, description } = req.body;
