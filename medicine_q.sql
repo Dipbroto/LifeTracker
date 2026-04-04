@@ -1,534 +1,534 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import styles from '../styles/medicines.module.css';
+IMPORT REACT, { USESTATE, USEEFFECT, USEMEMO } FROM 'REACT';
+IMPORT STYLES FROM '../STYLES/MEDICINES.MODULE.CSS';
 
-const DOSE_SLOTS = [
-  { key:'morning', label:'Morning', icon:'🌅' },
-  { key:'noon',    label:'Noon',    icon:'☀️' },
-  { key:'night',   label:'Night',   icon:'🌙' },
+CONST DOSE_SLOTS = [
+  { KEY:'MORNING', LABEL:'MORNING', ICON:'🌅' },
+  { KEY:'NOON',    LABEL:'NOON',    ICON:'☀️' },
+  { KEY:'NIGHT',   LABEL:'NIGHT',   ICON:'🌙' },
 ];
 
-type Medicine = {
-  user_id:          number;
-  medicine_id:      number;
-  medicine_name:    string;
-  medicine_type:    string;
-  description:      string;
-  frequency:        string;
-  dosage:           string;
-  doses_taken:      number;
-  start_date:       string;
-  end_date:         string | null;
-  reminder_time:    string | null;
-  prescribed_by:    string | null;
-  is_completed:     boolean;
-  daily_doses:      number;
-  doses_remaining:  number;
-  days_remaining:   number | null;
-  is_overdue:       boolean;
+TYPE MEDICINE = {
+  USER_ID:          NUMBER;
+  MEDICINE_ID:      NUMBER;
+  MEDICINE_NAME:    STRING;
+  MEDICINE_TYPE:    STRING;
+  DESCRIPTION:      STRING;
+  FREQUENCY:        STRING;
+  DOSAGE:           STRING;
+  DOSES_TAKEN:      NUMBER;
+  START_DATE:       STRING;
+  END_DATE:         STRING | NULL;
+  REMINDER_TIME:    STRING | NULL;
+  PRESCRIBED_BY:    STRING | NULL;
+  IS_COMPLETED:     BOOLEAN;
+  DAILY_DOSES:      NUMBER;
+  DOSES_REMAINING:  NUMBER;
+  DAYS_REMAINING:   NUMBER | NULL;
+  IS_OVERDUE:       BOOLEAN;
 };
 
-const TYPE_CLASS: Record<string, string> = {
-  Tablet:    styles.typeTablet,
-  Capsule:   styles.typeCapsule,
-  Syrup:     styles.typeSyrup,
-  Injection: styles.typeInjection,
-  Inhaler:   styles.typeInhaler,
-  Drops:     styles.typeDrops,
+CONST TYPE_CLASS: RECORD<STRING, STRING> = {
+  TABLET:    STYLES.TYPETABLET,
+  CAPSULE:   STYLES.TYPECAPSULE,
+  SYRUP:     STYLES.TYPESYRUP,
+  INJECTION: STYLES.TYPEINJECTION,
+  INHALER:   STYLES.TYPEINHALER,
+  DROPS:     STYLES.TYPEDROPS,
 };
 
-function parseFreq(freq: string): [number, number, number] {
-  const parts = freq?.split('+').map(Number) ?? [0,0,0];
-  return [parts[0]??0, parts[1]??0, parts[2]??0];
+FUNCTION PARSEFREQ(FREQ: STRING): [NUMBER, NUMBER, NUMBER] {
+  CONST PARTS = FREQ?.SPLIT('+').MAP(NUMBER) ?? [0,0,0];
+  RETURN [PARTS[0]??0, PARTS[1]??0, PARTS[2]??0];
 }
 
-export default function Medicines({ user }: { user: any }) {
-  const [takes, setTakes]             = useState<Medicine[]>([]);
-  const [medicinesList, setMedicinesList] = useState<any[]>([]);
-  const [loading, setLoading]         = useState(true);
-  const [saving, setSaving]           = useState(false);
-  const [filter, setFilter]           = useState<'all'|'ongoing'|'completed'>('all');
-  const [formError, setFormError]     = useState('');
-  const [doseErrors, setDoseErrors]   = useState<Record<number,string>>({});
+EXPORT DEFAULT FUNCTION MEDICINES({ USER }: { USER: ANY }) {
+  CONST [TAKES, SETTAKES]             = USESTATE<MEDICINE[]>([]);
+  CONST [MEDICINESLIST, SETMEDICINESLIST] = USESTATE<ANY[]>([]);
+  CONST [LOADING, SETLOADING]         = USESTATE(TRUE);
+  CONST [SAVING, SETSAVING]           = USESTATE(FALSE);
+  CONST [FILTER, SETFILTER]           = USESTATE<'ALL'|'ONGOING'|'COMPLETED'>('ALL');
+  CONST [FORMERROR, SETFORMERROR]     = USESTATE('');
+  CONST [DOSEERRORS, SETDOSEERRORS]   = USESTATE<RECORD<NUMBER,STRING>>({});
 
-  const today = new Date().toISOString().split('T')[0];
+  CONST TODAY = NEW DATE().TOISOSTRING().SPLIT('T')[0];
 
-  const [formData, setFormData] = useState({
-    medicine_id:   '',
-    frequency:     '',
-    dosage:        '',
-    start_date:    today,
-    end_date:      '',
-    reminder_time: '',
-    prescribed_by: '',
+  CONST [FORMDATA, SETFORMDATA] = USESTATE({
+    MEDICINE_ID:   '',
+    FREQUENCY:     '',
+    DOSAGE:        '',
+    START_DATE:    TODAY,
+    END_DATE:      '',
+    REMINDER_TIME: '',
+    PRESCRIBED_BY: '',
   });
 
-  useEffect(() => { fetchData(); }, [user.user_id]);
+  USEEFFECT(() => { FETCHDATA(); }, [USER.USER_ID]);
 
-  const fetchData = async () => {
-    try {
-      const [takesRes, medsRes] = await Promise.all([
-        fetch(`/api/takes/${user.user_id}`),
-        fetch('/api/medicines')
+  CONST FETCHDATA = ASYNC () => {
+    TRY {
+      CONST [TAKESRES, MEDSRES] = AWAIT PROMISE.ALL([
+        FETCH(`/API/TAKES/${USER.USER_ID}`),
+        FETCH('/API/MEDICINES')
       ]);
-      const takesData = await takesRes.json();
-      const medsData  = await medsRes.json();
-      setTakes(Array.isArray(takesData) ? takesData : []);
-      setMedicinesList(Array.isArray(medsData) ? medsData : []);
-      if (Array.isArray(medsData) && medsData.length > 0)
-        setFormData(prev => ({ ...prev, medicine_id: medsData[0].medicine_id.toString() }));
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
+      CONST TAKESDATA = AWAIT TAKESRES.JSON();
+      CONST MEDSDATA  = AWAIT MEDSRES.JSON();
+      SETTAKES(ARRAY.ISARRAY(TAKESDATA) ? TAKESDATA : []);
+      SETMEDICINESLIST(ARRAY.ISARRAY(MEDSDATA) ? MEDSDATA : []);
+      IF (ARRAY.ISARRAY(MEDSDATA) && MEDSDATA.LENGTH > 0)
+        SETFORMDATA(PREV => ({ ...PREV, MEDICINE_ID: MEDSDATA[0].MEDICINE_ID.TOSTRING() }));
+    } CATCH (E) { CONSOLE.ERROR(E); }
+    FINALLY { SETLOADING(FALSE); }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    // Validate frequency format client-side
-    if (!/^\d+\+\d+\+\d+$/.test(formData.frequency.trim())) {
-      setFormError('Frequency must be in format a+b+c (e.g. 1+0+1, 2+1+2)');
-      return;
+  CONST HANDLESUBMIT = ASYNC (E: REACT.FORMEVENT) => {
+    E.PREVENTDEFAULT();
+    SETFORMERROR('');
+    // VALIDATE FREQUENCY FORMAT CLIENT-SIDE
+    IF (!/^\D+\+\D+\+\D+$/.TEST(FORMDATA.FREQUENCY.TRIM())) {
+      SETFORMERROR('FREQUENCY MUST BE IN FORMAT A+B+C (E.G. 1+0+1, 2+1+2)');
+      RETURN;
     }
-    if (!formData.dosage || isNaN(Number(formData.dosage)) || Number(formData.dosage) <= 0) {
-      setFormError('Dosage must be a positive number');
-      return;
+    IF (!FORMDATA.DOSAGE || ISNAN(NUMBER(FORMDATA.DOSAGE)) || NUMBER(FORMDATA.DOSAGE) <= 0) {
+      SETFORMERROR('DOSAGE MUST BE A POSITIVE NUMBER');
+      RETURN;
     }
-    setSaving(true);
-    try {
-      const res = await fetch('/api/takes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id:       user.user_id,
-          medicine_id:   parseInt(formData.medicine_id),
-          frequency:     formData.frequency.trim(),
-          dosage:        formData.dosage,
-          start_date:    formData.start_date,
-          end_date:      formData.end_date || null,
-          reminder_time: formData.reminder_time || null,
-          prescribed_by: formData.prescribed_by || null,
+    SETSAVING(TRUE);
+    TRY {
+      CONST RES = AWAIT FETCH('/API/TAKES', {
+        METHOD: 'POST',
+        HEADERS: { 'CONTENT-TYPE': 'APPLICATION/JSON' },
+        BODY: JSON.STRINGIFY({
+          USER_ID:       USER.USER_ID,
+          MEDICINE_ID:   PARSEINT(FORMDATA.MEDICINE_ID),
+          FREQUENCY:     FORMDATA.FREQUENCY.TRIM(),
+          DOSAGE:        FORMDATA.DOSAGE,
+          START_DATE:    FORMDATA.START_DATE,
+          END_DATE:      FORMDATA.END_DATE || NULL,
+          REMINDER_TIME: FORMDATA.REMINDER_TIME || NULL,
+          PRESCRIBED_BY: FORMDATA.PRESCRIBED_BY || NULL,
         })
       });
-      const data = await res.json();
-      if (!res.ok) { setFormError(data.error ?? 'Something went wrong.'); return; }
-      setFormData(prev => ({
-        ...prev, frequency:'', dosage:'',
-        end_date:'', reminder_time:'', prescribed_by:'',
-        start_date: today,
+      CONST DATA = AWAIT RES.JSON();
+      IF (!RES.OK) { SETFORMERROR(DATA.ERROR ?? 'SOMETHING WENT WRONG.'); RETURN; }
+      SETFORMDATA(PREV => ({
+        ...PREV, FREQUENCY:'', DOSAGE:'',
+        END_DATE:'', REMINDER_TIME:'', PRESCRIBED_BY:'',
+        START_DATE: TODAY,
       }));
-      await fetchData();
-    } catch (e) { console.error(e); }
-    finally { setSaving(false); }
+      AWAIT FETCHDATA();
+    } CATCH (E) { CONSOLE.ERROR(E); }
+    FINALLY { SETSAVING(FALSE); }
   };
 
-  // ── Mark a dose taken ─────────────────────────────────────
-  const handleDose = async (med: Medicine, slotIndex: number) => {
-    const [m, n, ni] = parseFreq(med.frequency);
-    const slotVal = [m, n, ni][slotIndex];
+  // ── MARK A DOSE TAKEN ─────────────────────────────────────
+  CONST HANDLEDOSE = ASYNC (MED: MEDICINE, SLOTINDEX: NUMBER) => {
+    CONST [M, N, NI] = PARSEFREQ(MED.FREQUENCY);
+    CONST SLOTVAL = [M, N, NI][SLOTINDEX];
 
-    // Clear previous error for this medicine
-    setDoseErrors(prev => ({ ...prev, [med.medicine_id]: '' }));
+    // CLEAR PREVIOUS ERROR FOR THIS MEDICINE
+    SETDOSEERRORS(PREV => ({ ...PREV, [MED.MEDICINE_ID]: '' }));
 
-    if (slotVal === 0) {
-      setDoseErrors(prev => ({
-        ...prev,
-        [med.medicine_id]: `No dose scheduled for ${DOSE_SLOTS[slotIndex].label}`
+    IF (SLOTVAL === 0) {
+      SETDOSEERRORS(PREV => ({
+        ...PREV,
+        [MED.MEDICINE_ID]: `NO DOSE SCHEDULED FOR ${DOSE_SLOTS[SLOTINDEX].LABEL}`
       }));
-      return;
+      RETURN;
     }
 
-    if (med.doses_remaining <= 0) {
-      setDoseErrors(prev => ({
-        ...prev,
-        [med.medicine_id]: 'All doses already completed'
+    IF (MED.DOSES_REMAINING <= 0) {
+      SETDOSEERRORS(PREV => ({
+        ...PREV,
+        [MED.MEDICINE_ID]: 'ALL DOSES ALREADY COMPLETED'
       }));
-      return;
+      RETURN;
     }
 
-    setSaving(true);
-    try {
-      const res = await fetch(
-        `/api/takes/dose/${user.user_id}/${med.medicine_id}`,
-        { method:'PATCH', headers:{'Content-Type':'application/json'} }
+    SETSAVING(TRUE);
+    TRY {
+      CONST RES = AWAIT FETCH(
+        `/API/TAKES/DOSE/${USER.USER_ID}/${MED.MEDICINE_ID}`,
+        { METHOD:'PATCH', HEADERS:{'CONTENT-TYPE':'APPLICATION/JSON'} }
       );
-      const data = await res.json();
-      if (!res.ok) {
-        setDoseErrors(prev => ({ ...prev, [med.medicine_id]: data.error ?? 'Error' }));
-        return;
+      CONST DATA = AWAIT RES.JSON();
+      IF (!RES.OK) {
+        SETDOSEERRORS(PREV => ({ ...PREV, [MED.MEDICINE_ID]: DATA.ERROR ?? 'ERROR' }));
+        RETURN;
       }
-      await fetchData();
-    } catch (e) { console.error(e); }
-    finally { setSaving(false); }
+      AWAIT FETCHDATA();
+    } CATCH (E) { CONSOLE.ERROR(E); }
+    FINALLY { SETSAVING(FALSE); }
   };
 
-  // ── Mark medicine complete manually ──────────────────────
-  const handleComplete = async (med: Medicine) => {
-    setSaving(true);
-    try {
-      await fetch(
-        `/api/takes/complete/${user.user_id}/${med.medicine_id}`,
-        { method:'PATCH', headers:{'Content-Type':'application/json'} }
+  // ── MARK MEDICINE COMPLETE MANUALLY ──────────────────────
+  CONST HANDLECOMPLETE = ASYNC (MED: MEDICINE) => {
+    SETSAVING(TRUE);
+    TRY {
+      AWAIT FETCH(
+        `/API/TAKES/COMPLETE/${USER.USER_ID}/${MED.MEDICINE_ID}`,
+        { METHOD:'PATCH', HEADERS:{'CONTENT-TYPE':'APPLICATION/JSON'} }
       );
-      await fetchData();
-    } catch (e) { console.error(e); }
-    finally { setSaving(false); }
+      AWAIT FETCHDATA();
+    } CATCH (E) { CONSOLE.ERROR(E); }
+    FINALLY { SETSAVING(FALSE); }
   };
 
-  // ── Filtered list ─────────────────────────────────────────
-  const filtered = useMemo(() => {
-    if (filter === 'completed') return takes.filter(t => t.is_completed);
-    if (filter === 'ongoing')   return takes.filter(t => !t.is_completed);
-    return takes;
-  }, [takes, filter]);
+  // ── FILTERED LIST ─────────────────────────────────────────
+  CONST FILTERED = USEMEMO(() => {
+    IF (FILTER === 'COMPLETED') RETURN TAKES.FILTER(T => T.IS_COMPLETED);
+    IF (FILTER === 'ONGOING')   RETURN TAKES.FILTER(T => !T.IS_COMPLETED);
+    RETURN TAKES;
+  }, [TAKES, FILTER]);
 
-  // Hero stats
-  const ongoing   = takes.filter(t => !t.is_completed).length;
-  const completed = takes.filter(t => t.is_completed).length;
-  const overdue   = takes.filter(t => t.is_overdue).length;
+  // HERO STATS
+  CONST ONGOING   = TAKES.FILTER(T => !T.IS_COMPLETED).LENGTH;
+  CONST COMPLETED = TAKES.FILTER(T => T.IS_COMPLETED).LENGTH;
+  CONST OVERDUE   = TAKES.FILTER(T => T.IS_OVERDUE).LENGTH;
 
-  if (loading) return (
-    <div className={styles.root}>
-      <style>{`@keyframes dot{0%,100%{opacity:.3}50%{opacity:1}}`}</style>
-      <div className={styles.loadingWrap}>
-        <div className={styles.loadingRing} />
-        <p className={styles.loadingText}>Loading your medicines…</p>
-        <div className={styles.loadingDots}>
-          {[0,1,2].map(i => (
-            <span key={i} className={styles.loadingDot}
-              style={{ animation:`dot 1.2s ease-in-out ${i*.2}s infinite` }} />
+  IF (LOADING) RETURN (
+    <DIV CLASSNAME={STYLES.ROOT}>
+      <STYLE>{`@KEYFRAMES DOT{0%,100%{OPACITY:.3}50%{OPACITY:1}}`}</STYLE>
+      <DIV CLASSNAME={STYLES.LOADINGWRAP}>
+        <DIV CLASSNAME={STYLES.LOADINGRING} />
+        <P CLASSNAME={STYLES.LOADINGTEXT}>LOADING YOUR MEDICINES…</P>
+        <DIV CLASSNAME={STYLES.LOADINGDOTS}>
+          {[0,1,2].MAP(I => (
+            <SPAN KEY={I} CLASSNAME={STYLES.LOADINGDOT}
+              STYLE={{ ANIMATION:`DOT 1.2S EASE-IN-OUT ${I*.2}S INFINITE` }} />
           ))}
-        </div>
-      </div>
-    </div>
+        </DIV>
+      </DIV>
+    </DIV>
   );
 
-  return (
-    <div className={styles.root}>
+  RETURN (
+    <DIV CLASSNAME={STYLES.ROOT}>
 
-      {saving && (
-        <div className={styles.savingOverlay}>
-          <div className={styles.savingCard}>
-            <div className={styles.savingRing} />
-            <p className={styles.savingText}>Updating…</p>
-            <p className={styles.savingSub}>Please wait a moment</p>
-          </div>
-        </div>
+      {SAVING && (
+        <DIV CLASSNAME={STYLES.SAVINGOVERLAY}>
+          <DIV CLASSNAME={STYLES.SAVINGCARD}>
+            <DIV CLASSNAME={STYLES.SAVINGRING} />
+            <P CLASSNAME={STYLES.SAVINGTEXT}>UPDATING…</P>
+            <P CLASSNAME={STYLES.SAVINGSUB}>PLEASE WAIT A MOMENT</P>
+          </DIV>
+        </DIV>
       )}
 
-      <div className={styles.container}>
+      <DIV CLASSNAME={STYLES.CONTAINER}>
 
-        {/* ── Hero ── */}
-        <div className={styles.hero}>
-          <span className={styles.heroBadge}>Medicine Tracker</span>
-          <h1 className={styles.heroTitle}>Your <em>medicines</em></h1>
-          <p className={styles.heroSub}>Track doses, stay on schedule, complete your course.</p>
-          <div className={styles.heroStats}>
-            <div>
-              <span className={styles.heroStatNum}>{takes.length}</span>
-              <span className={styles.heroStatLbl}>Total</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{ongoing}</span>
-              <span className={styles.heroStatLbl}>Ongoing</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{completed}</span>
-              <span className={styles.heroStatLbl}>Completed</span>
-            </div>
-            <div>
-              <span className={styles.heroStatNum}>{overdue}</span>
-              <span className={styles.heroStatLbl}>Overdue</span>
-            </div>
-          </div>
-        </div>
+        {/* ── HERO ── */}
+        <DIV CLASSNAME={STYLES.HERO}>
+          <SPAN CLASSNAME={STYLES.HEROBADGE}>MEDICINE TRACKER</SPAN>
+          <H1 CLASSNAME={STYLES.HEROTITLE}>YOUR <EM>MEDICINES</EM></H1>
+          <P CLASSNAME={STYLES.HEROSUB}>TRACK DOSES, STAY ON SCHEDULE, COMPLETE YOUR COURSE.</P>
+          <DIV CLASSNAME={STYLES.HEROSTATS}>
+            <DIV>
+              <SPAN CLASSNAME={STYLES.HEROSTATNUM}>{TAKES.LENGTH}</SPAN>
+              <SPAN CLASSNAME={STYLES.HEROSTATLBL}>TOTAL</SPAN>
+            </DIV>
+            <DIV>
+              <SPAN CLASSNAME={STYLES.HEROSTATNUM}>{ONGOING}</SPAN>
+              <SPAN CLASSNAME={STYLES.HEROSTATLBL}>ONGOING</SPAN>
+            </DIV>
+            <DIV>
+              <SPAN CLASSNAME={STYLES.HEROSTATNUM}>{COMPLETED}</SPAN>
+              <SPAN CLASSNAME={STYLES.HEROSTATLBL}>COMPLETED</SPAN>
+            </DIV>
+            <DIV>
+              <SPAN CLASSNAME={STYLES.HEROSTATNUM}>{OVERDUE}</SPAN>
+              <SPAN CLASSNAME={STYLES.HEROSTATLBL}>OVERDUE</SPAN>
+            </DIV>
+          </DIV>
+        </DIV>
 
-        {/* ── Add Medicine ── */}
-        <div className={styles.card}>
-          <h2 className={styles.cardTitle}>Add Medicine</h2>
-          {formError && <div className={styles.errorBanner}>{formError}</div>}
+        {/* ── ADD MEDICINE ── */}
+        <DIV CLASSNAME={STYLES.CARD}>
+          <H2 CLASSNAME={STYLES.CARDTITLE}>ADD MEDICINE</H2>
+          {FORMERROR && <DIV CLASSNAME={STYLES.ERRORBANNER}>{FORMERROR}</DIV>}
 
-          <form onSubmit={handleSubmit}>
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr',
-              gap:16, marginBottom:16 }}>
+          <FORM ONSUBMIT={HANDLESUBMIT}>
+            <DIV STYLE={{ DISPLAY:'GRID', GRIDTEMPLATECOLUMNS:'1FR 1FR',
+              GAP:16, MARGINBOTTOM:16 }}>
 
-              <div style={{ gridColumn:'1/-1' }}>
-                <label className={styles.label}>Medicine</label>
-                <select className={styles.select} value={formData.medicine_id}
-                  onChange={e => setFormData({ ...formData, medicine_id: e.target.value })}
-                  disabled={saving} required>
-                  {medicinesList.map(m => (
-                    <option key={m.medicine_id} value={m.medicine_id}>
-                      {m.medicine_name} ({m.medicine_type})
-                    </option>
+              <DIV STYLE={{ GRIDCOLUMN:'1/-1' }}>
+                <LABEL CLASSNAME={STYLES.LABEL}>MEDICINE</LABEL>
+                <SELECT CLASSNAME={STYLES.SELECT} VALUE={FORMDATA.MEDICINE_ID}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, MEDICINE_ID: E.TARGET.VALUE })}
+                  DISABLED={SAVING} REQUIRED>
+                  {MEDICINESLIST.MAP(M => (
+                    <OPTION KEY={M.MEDICINE_ID} VALUE={M.MEDICINE_ID}>
+                      {M.MEDICINE_NAME} ({M.MEDICINE_TYPE})
+                    </OPTION>
                   ))}
-                </select>
-              </div>
+                </SELECT>
+              </DIV>
 
-              <div>
-                <label className={styles.label}>
-                  Frequency
-                  <span style={{ textTransform:'none', fontWeight:400,
-                    color:'#94a3b8', marginLeft:6 }}>
-                    (morning+noon+night)
-                  </span>
-                </label>
-                <input type="text" className={styles.input}
-                  value={formData.frequency}
-                  onChange={e => setFormData({ ...formData, frequency: e.target.value })}
-                  placeholder="e.g. 1+0+1"
-                  disabled={saving} required />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>
+                  FREQUENCY
+                  <SPAN STYLE={{ TEXTTRANSFORM:'NONE', FONTWEIGHT:400,
+                    COLOR:'#94A3B8', MARGINLEFT:6 }}>
+                    (MORNING+NOON+NIGHT)
+                  </SPAN>
+                </LABEL>
+                <INPUT TYPE="TEXT" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.FREQUENCY}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, FREQUENCY: E.TARGET.VALUE })}
+                  PLACEHOLDER="E.G. 1+0+1"
+                  DISABLED={SAVING} REQUIRED />
+              </DIV>
 
-              <div>
-                <label className={styles.label}>Total Dosage (number of doses)</label>
-                <input type="number" min="1" className={styles.input}
-                  value={formData.dosage}
-                  onChange={e => setFormData({ ...formData, dosage: e.target.value })}
-                  placeholder="e.g. 30"
-                  disabled={saving} required />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>TOTAL DOSAGE (NUMBER OF DOSES)</LABEL>
+                <INPUT TYPE="NUMBER" MIN="1" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.DOSAGE}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, DOSAGE: E.TARGET.VALUE })}
+                  PLACEHOLDER="E.G. 30"
+                  DISABLED={SAVING} REQUIRED />
+              </DIV>
 
-              <div>
-                <label className={styles.label}>Start Date</label>
-                <input type="date" className={styles.input}
-                  value={formData.start_date}
-                  onChange={e => setFormData({ ...formData, start_date: e.target.value })}
-                  disabled={saving} required />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>START DATE</LABEL>
+                <INPUT TYPE="DATE" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.START_DATE}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, START_DATE: E.TARGET.VALUE })}
+                  DISABLED={SAVING} REQUIRED />
+              </DIV>
 
-              <div>
-                <label className={styles.label}>
-                  End Date{' '}
-                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
-                    (optional)
-                  </span>
-                </label>
-                <input type="date" className={styles.input}
-                  value={formData.end_date}
-                  onChange={e => setFormData({ ...formData, end_date: e.target.value })}
-                  disabled={saving} />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>
+                  END DATE{' '}
+                  <SPAN STYLE={{ TEXTTRANSFORM:'NONE', COLOR:'#CBD5E1', FONTWEIGHT:400 }}>
+                    (OPTIONAL)
+                  </SPAN>
+                </LABEL>
+                <INPUT TYPE="DATE" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.END_DATE}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, END_DATE: E.TARGET.VALUE })}
+                  DISABLED={SAVING} />
+              </DIV>
 
-              <div>
-                <label className={styles.label}>
-                  Reminder Time{' '}
-                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
-                    (optional)
-                  </span>
-                </label>
-                <input type="time" className={styles.input}
-                  value={formData.reminder_time}
-                  onChange={e => setFormData({ ...formData, reminder_time: e.target.value })}
-                  disabled={saving} />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>
+                  REMINDER TIME{' '}
+                  <SPAN STYLE={{ TEXTTRANSFORM:'NONE', COLOR:'#CBD5E1', FONTWEIGHT:400 }}>
+                    (OPTIONAL)
+                  </SPAN>
+                </LABEL>
+                <INPUT TYPE="TIME" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.REMINDER_TIME}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, REMINDER_TIME: E.TARGET.VALUE })}
+                  DISABLED={SAVING} />
+              </DIV>
 
-              <div>
-                <label className={styles.label}>
-                  Prescribed By{' '}
-                  <span style={{ textTransform:'none', color:'#cbd5e1', fontWeight:400 }}>
-                    (optional)
-                  </span>
-                </label>
-                <input type="text" className={styles.input}
-                  value={formData.prescribed_by}
-                  onChange={e => setFormData({ ...formData, prescribed_by: e.target.value })}
-                  placeholder="e.g. Dr. Smith"
-                  disabled={saving} />
-              </div>
+              <DIV>
+                <LABEL CLASSNAME={STYLES.LABEL}>
+                  PRESCRIBED BY{' '}
+                  <SPAN STYLE={{ TEXTTRANSFORM:'NONE', COLOR:'#CBD5E1', FONTWEIGHT:400 }}>
+                    (OPTIONAL)
+                  </SPAN>
+                </LABEL>
+                <INPUT TYPE="TEXT" CLASSNAME={STYLES.INPUT}
+                  VALUE={FORMDATA.PRESCRIBED_BY}
+                  ONCHANGE={E => SETFORMDATA({ ...FORMDATA, PRESCRIBED_BY: E.TARGET.VALUE })}
+                  PLACEHOLDER="E.G. DR. SMITH"
+                  DISABLED={SAVING} />
+              </DIV>
 
-            </div>
+            </DIV>
 
-            <button type="submit" className={styles.btn} disabled={saving}>
-              {saving
-                ? <><span className={styles.spinnerInline} /> Adding…</>
-                : '+ Add Medicine'}
-            </button>
-          </form>
-        </div>
+            <BUTTON TYPE="SUBMIT" CLASSNAME={STYLES.BTN} DISABLED={SAVING}>
+              {SAVING
+                ? <><SPAN CLASSNAME={STYLES.SPINNERINLINE} /> ADDING…</>
+                : '+ ADD MEDICINE'}
+            </BUTTON>
+          </FORM>
+        </DIV>
 
-        {/* ── Medicine List ── */}
-        <div className={styles.card}>
-          <div style={{ display:'flex', justifyContent:'space-between',
-            alignItems:'center', marginBottom:20 }}>
-            <h2 className={styles.cardTitle} style={{ margin:0 }}>Your Medicines</h2>
-            <div className={styles.filterRow} style={{ margin:0 }}>
-              {(['all','ongoing','completed'] as const).map(f => (
-                <button key={f}
-                  className={`${styles.filterBtn} ${filter===f ? styles.filterBtnActive:''}`}
-                  onClick={() => setFilter(f)}>
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
-                </button>
+        {/* ── MEDICINE LIST ── */}
+        <DIV CLASSNAME={STYLES.CARD}>
+          <DIV STYLE={{ DISPLAY:'FLEX', JUSTIFYCONTENT:'SPACE-BETWEEN',
+            ALIGNITEMS:'CENTER', MARGINBOTTOM:20 }}>
+            <H2 CLASSNAME={STYLES.CARDTITLE} STYLE={{ MARGIN:0 }}>YOUR MEDICINES</H2>
+            <DIV CLASSNAME={STYLES.FILTERROW} STYLE={{ MARGIN:0 }}>
+              {(['ALL','ONGOING','COMPLETED'] AS CONST).MAP(F => (
+                <BUTTON KEY={F}
+                  CLASSNAME={`${STYLES.FILTERBTN} ${FILTER===F ? STYLES.FILTERBTNACTIVE:''}`}
+                  ONCLICK={() => SETFILTER(F)}>
+                  {F.CHARAT(0).TOUPPERCASE() + F.SLICE(1)}
+                </BUTTON>
               ))}
-            </div>
-          </div>
+            </DIV>
+          </DIV>
 
-          <div className={styles.medGrid}>
-            {filtered.length === 0 ? (
-              <p className={styles.emptyText}>
-                {filter === 'all'
-                  ? 'No medicines added yet.'
-                  : `No ${filter} medicines.`}
-              </p>
+          <DIV CLASSNAME={STYLES.MEDGRID}>
+            {FILTERED.LENGTH === 0 ? (
+              <P CLASSNAME={STYLES.EMPTYTEXT}>
+                {FILTER === 'ALL'
+                  ? 'NO MEDICINES ADDED YET.'
+                  : `NO ${FILTER} MEDICINES.`}
+              </P>
             ) : (
-              filtered.map(med => {
-                const [m, n, ni] = parseFreq(med.frequency);
-                const totalDosage = parseInt(med.dosage);
-                const pct = Math.min((med.doses_taken / totalDosage) * 100, 100);
-                const doseErr = doseErrors[med.medicine_id];
+              FILTERED.MAP(MED => {
+                CONST [M, N, NI] = PARSEFREQ(MED.FREQUENCY);
+                CONST TOTALDOSAGE = PARSEINT(MED.DOSAGE);
+                CONST PCT = MATH.MIN((MED.DOSES_TAKEN / TOTALDOSAGE) * 100, 100);
+                CONST DOSEERR = DOSEERRORS[MED.MEDICINE_ID];
 
-                return (
-                  <div key={med.medicine_id} className={styles.medCard}>
+                RETURN (
+                  <DIV KEY={MED.MEDICINE_ID} CLASSNAME={STYLES.MEDCARD}>
 
-                    {/* Header */}
-                    <div className={styles.medCardHeader}>
-                      <div>
-                        <p className={styles.medName}>{med.medicine_name}</p>
-                        {med.prescribed_by && (
-                          <p style={{ fontSize:11, color:'#94a3b8', margin:'2px 0 0' }}>
-                            Dr. {med.prescribed_by}
-                          </p>
+                    {/* HEADER */}
+                    <DIV CLASSNAME={STYLES.MEDCARDHEADER}>
+                      <DIV>
+                        <P CLASSNAME={STYLES.MEDNAME}>{MED.MEDICINE_NAME}</P>
+                        {MED.PRESCRIBED_BY && (
+                          <P STYLE={{ FONTSIZE:11, COLOR:'#94A3B8', MARGIN:'2PX 0 0' }}>
+                            DR. {MED.PRESCRIBED_BY}
+                          </P>
                         )}
-                      </div>
-                      <span className={`${styles.medType} ${TYPE_CLASS[med.medicine_type] ?? ''}`}>
-                        {med.medicine_type}
-                      </span>
-                    </div>
+                      </DIV>
+                      <SPAN CLASSNAME={`${STYLES.MEDTYPE} ${TYPE_CLASS[MED.MEDICINE_TYPE] ?? ''}`}>
+                        {MED.MEDICINE_TYPE}
+                      </SPAN>
+                    </DIV>
 
-                    <div className={styles.medCardBody}>
+                    <DIV CLASSNAME={STYLES.MEDCARDBODY}>
 
-                      {/* Description */}
-                      {med.description && (
-                        <p className={styles.medDesc}>{med.description}</p>
+                      {/* DESCRIPTION */}
+                      {MED.DESCRIPTION && (
+                        <P CLASSNAME={STYLES.MEDDESC}>{MED.DESCRIPTION}</P>
                       )}
 
-                      {/* Frequency + daily doses */}
-                      <div className={styles.medRow}>
-                        <span className={styles.medRowLabel}>Frequency</span>
-                        <span className={styles.medRowValue}>
-                          {med.frequency}
-                          <span style={{ fontWeight:400, color:'#94a3b8',
-                            fontSize:11, marginLeft:6 }}>
-                            ({med.daily_doses}/day)
-                          </span>
-                        </span>
-                      </div>
+                      {/* FREQUENCY + DAILY DOSES */}
+                      <DIV CLASSNAME={STYLES.MEDROW}>
+                        <SPAN CLASSNAME={STYLES.MEDROWLABEL}>FREQUENCY</SPAN>
+                        <SPAN CLASSNAME={STYLES.MEDROWVALUE}>
+                          {MED.FREQUENCY}
+                          <SPAN STYLE={{ FONTWEIGHT:400, COLOR:'#94A3B8',
+                            FONTSIZE:11, MARGINLEFT:6 }}>
+                            ({MED.DAILY_DOSES}/DAY)
+                          </SPAN>
+                        </SPAN>
+                      </DIV>
 
-                      {/* Doses progress */}
-                      <div className={styles.progressWrap}>
-                        <div className={styles.progressLabel}>
-                          <span>{med.doses_taken} taken</span>
-                          <span>{med.doses_remaining} remaining</span>
-                        </div>
-                        <div className={styles.progressBar}>
-                          <div
-                            className={`${styles.progressFill} ${med.is_completed ? styles.progressFillComplete:''}`}
-                            style={{ width:`${pct}%` }}
+                      {/* DOSES PROGRESS */}
+                      <DIV CLASSNAME={STYLES.PROGRESSWRAP}>
+                        <DIV CLASSNAME={STYLES.PROGRESSLABEL}>
+                          <SPAN>{MED.DOSES_TAKEN} TAKEN</SPAN>
+                          <SPAN>{MED.DOSES_REMAINING} REMAINING</SPAN>
+                        </DIV>
+                        <DIV CLASSNAME={STYLES.PROGRESSBAR}>
+                          <DIV
+                            CLASSNAME={`${STYLES.PROGRESSFILL} ${MED.IS_COMPLETED ? STYLES.PROGRESSFILLCOMPLETE:''}`}
+                            STYLE={{ WIDTH:`${PCT}%` }}
                           />
-                        </div>
-                        <div style={{ fontSize:10, color:'#94a3b8', marginTop:3,
-                          textAlign:'right' }}>
-                          {med.doses_taken} / {totalDosage} doses
-                        </div>
-                      </div>
+                        </DIV>
+                        <DIV STYLE={{ FONTSIZE:10, COLOR:'#94A3B8', MARGINTOP:3,
+                          TEXTALIGN:'RIGHT' }}>
+                          {MED.DOSES_TAKEN} / {TOTALDOSAGE} DOSES
+                        </DIV>
+                      </DIV>
 
-                      {/* Duration */}
-                      <div className={styles.medRow}>
-                        <span className={styles.medRowLabel}>Duration</span>
-                        <span className={styles.medRowValue} style={{ fontSize:12 }}>
-                          {new Date(med.start_date).toLocaleDateString('en-US',{
-                            month:'short', day:'numeric'
+                      {/* DURATION */}
+                      <DIV CLASSNAME={STYLES.MEDROW}>
+                        <SPAN CLASSNAME={STYLES.MEDROWLABEL}>DURATION</SPAN>
+                        <SPAN CLASSNAME={STYLES.MEDROWVALUE} STYLE={{ FONTSIZE:12 }}>
+                          {NEW DATE(MED.START_DATE).TOLOCALEDATESTRING('EN-US',{
+                            MONTH:'SHORT', DAY:'NUMERIC'
                           })}
-                          {med.end_date && ` → ${new Date(med.end_date).toLocaleDateString('en-US',{
-                            month:'short', day:'numeric'
+                          {MED.END_DATE && ` → ${NEW DATE(MED.END_DATE).TOLOCALEDATESTRING('EN-US',{
+                            MONTH:'SHORT', DAY:'NUMERIC'
                           })}`}
-                        </span>
-                      </div>
+                        </SPAN>
+                      </DIV>
 
-                      {/* Days remaining */}
-                      {med.days_remaining !== null && !med.is_completed && (
-                        <div className={styles.medRow}>
-                          <span className={styles.medRowLabel}>Days left</span>
-                          <span className={styles.medRowValue}
-                            style={{ color: med.days_remaining <= 3 ? '#ef4444' : '#0f172a' }}>
-                            {med.days_remaining > 0
-                              ? `${med.days_remaining} day${med.days_remaining!==1?'s':''}`
-                              : 'Due today'}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Status banners */}
-                      {med.is_overdue && (
-                        <div className={styles.overdueBanner}>
-                          🔴 Overdue — end date passed but course not complete
-                        </div>
-                      )}
-                      {!med.is_completed && !med.is_overdue &&
-                       med.days_remaining !== null && med.days_remaining <= 3 && (
-                        <div className={styles.warningBanner}>
-                          ⚠ Only {med.days_remaining} day{med.days_remaining!==1?'s':''} left
-                        </div>
-                      )}
-                      {med.is_completed && (
-                        <div className={styles.completeBanner}>
-                          ✓ Course complete — {med.doses_taken} doses taken
-                        </div>
+                      {/* DAYS REMAINING */}
+                      {MED.DAYS_REMAINING !== NULL && !MED.IS_COMPLETED && (
+                        <DIV CLASSNAME={STYLES.MEDROW}>
+                          <SPAN CLASSNAME={STYLES.MEDROWLABEL}>DAYS LEFT</SPAN>
+                          <SPAN CLASSNAME={STYLES.MEDROWVALUE}
+                            STYLE={{ COLOR: MED.DAYS_REMAINING <= 3 ? '#EF4444' : '#0F172A' }}>
+                            {MED.DAYS_REMAINING > 0
+                              ? `${MED.DAYS_REMAINING} DAY${MED.DAYS_REMAINING!==1?'S':''}`
+                              : 'DUE TODAY'}
+                          </SPAN>
+                        </DIV>
                       )}
 
-                      {/* Dose error */}
-                      {doseErr && (
-                        <div className={styles.errorBanner} style={{ margin:0 }}>
-                          {doseErr}
-                        </div>
+                      {/* STATUS BANNERS */}
+                      {MED.IS_OVERDUE && (
+                        <DIV CLASSNAME={STYLES.OVERDUEBANNER}>
+                          🔴 OVERDUE — END DATE PASSED BUT COURSE NOT COMPLETE
+                        </DIV>
+                      )}
+                      {!MED.IS_COMPLETED && !MED.IS_OVERDUE &&
+                       MED.DAYS_REMAINING !== NULL && MED.DAYS_REMAINING <= 3 && (
+                        <DIV CLASSNAME={STYLES.WARNINGBANNER}>
+                          ⚠ ONLY {MED.DAYS_REMAINING} DAY{MED.DAYS_REMAINING!==1?'S':''} LEFT
+                        </DIV>
+                      )}
+                      {MED.IS_COMPLETED && (
+                        <DIV CLASSNAME={STYLES.COMPLETEBANNER}>
+                          ✓ COURSE COMPLETE — {MED.DOSES_TAKEN} DOSES TAKEN
+                        </DIV>
                       )}
 
-                      {/* Dose buttons — only for ongoing */}
-                      {!med.is_completed && (
-                        <div className={styles.doseRow}>
-                          {DOSE_SLOTS.map((slot, idx) => {
-                            const val = [m, n, ni][idx];
-                            return (
-                              <button
-                                key={slot.key}
-                                className={`${styles.doseBtn} ${
-                                  val === 0 ? styles.doseBtnZero : ''
+                      {/* DOSE ERROR */}
+                      {DOSEERR && (
+                        <DIV CLASSNAME={STYLES.ERRORBANNER} STYLE={{ MARGIN:0 }}>
+                          {DOSEERR}
+                        </DIV>
+                      )}
+
+                      {/* DOSE BUTTONS — ONLY FOR ONGOING */}
+                      {!MED.IS_COMPLETED && (
+                        <DIV CLASSNAME={STYLES.DOSEROW}>
+                          {DOSE_SLOTS.MAP((SLOT, IDX) => {
+                            CONST VAL = [M, N, NI][IDX];
+                            RETURN (
+                              <BUTTON
+                                KEY={SLOT.KEY}
+                                CLASSNAME={`${STYLES.DOSEBTN} ${
+                                  VAL === 0 ? STYLES.DOSEBTNZERO : ''
                                 }`}
-                                onClick={() => handleDose(med, idx)}
-                                disabled={val === 0 || saving}
-                                title={val === 0
-                                  ? `No dose at ${slot.label}`
-                                  : `Take ${slot.label} dose (${val}×)`}
+                                ONCLICK={() => HANDLEDOSE(MED, IDX)}
+                                DISABLED={VAL === 0 || SAVING}
+                                TITLE={VAL === 0
+                                  ? `NO DOSE AT ${SLOT.LABEL}`
+                                  : `TAKE ${SLOT.LABEL} DOSE (${VAL}×)`}
                               >
-                                <span className={styles.doseBtnIcon}>{slot.icon}</span>
-                                <span>{slot.label}</span>
-                                <span style={{ fontSize:10, color: val===0 ? '#cbd5e1':'#fb7185' }}>
-                                  {val}×
-                                </span>
-                              </button>
+                                <SPAN CLASSNAME={STYLES.DOSEBTNICON}>{SLOT.ICON}</SPAN>
+                                <SPAN>{SLOT.LABEL}</SPAN>
+                                <SPAN STYLE={{ FONTSIZE:10, COLOR: VAL===0 ? '#CBD5E1':'#FB7185' }}>
+                                  {VAL}×
+                                </SPAN>
+                              </BUTTON>
                             );
                           })}
-                        </div>
+                        </DIV>
                       )}
 
-                      {/* Mark complete button */}
-                      {!med.is_completed && (
-                        <button
-                          className={styles.completeBtn}
-                          onClick={() => handleComplete(med)}
-                          disabled={saving}
+                      {/* MARK COMPLETE BUTTON */}
+                      {!MED.IS_COMPLETED && (
+                        <BUTTON
+                          CLASSNAME={STYLES.COMPLETEBTN}
+                          ONCLICK={() => HANDLECOMPLETE(MED)}
+                          DISABLED={SAVING}
                         >
-                          ✓ Mark Course Complete
-                        </button>
+                          ✓ MARK COURSE COMPLETE
+                        </BUTTON>
                       )}
 
-                    </div>
-                  </div>
+                    </DIV>
+                  </DIV>
                 );
               })
             )}
-          </div>
-        </div>
+          </DIV>
+        </DIV>
 
-      </div>
-    </div>
+      </DIV>
+    </DIV>
   );
 }

@@ -1,40 +1,40 @@
-CREATE OR REPLACE FUNCTION get_sleep_logs(p_user_id INT, p_days INT)
+CREATE OR REPLACE FUNCTION GET_SLEEP_LOGS(P_USER_ID INT, P_DAYS INT)
 RETURNS TABLE (
-  sleep_id INT, user_id INT, start_time TIMESTAMP, end_time TIMESTAMP,
-  quality_score INT, sleep_date DATE, notes TEXT,
-  duration_hours NUMERIC
+  SLEEP_ID INT, USER_ID INT, START_TIME TIMESTAMP, END_TIME TIMESTAMP,
+  QUALITY_SCORE INT, SLEEP_DATE DATE, NOTES TEXT,
+  DURATION_HOURS NUMERIC
 ) AS $$
 BEGIN
   RETURN QUERY
   SELECT
-    s.sleep_id, s.user_id, s.start_time, s.end_time,
-    s.quality_score, s.sleep_date, s.notes,
-    ROUND(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600.0, 2) AS duration_hours
-  FROM sleep s
-  WHERE s.user_id = p_user_id
-    AND s.sleep_date >= CURRENT_DATE - (p_days || ' days')::INTERVAL
-  ORDER BY s.sleep_date DESC, s.start_time DESC;
+    S.SLEEP_ID, S.USER_ID, S.START_TIME, S.END_TIME,
+    S.QUALITY_SCORE, S.SLEEP_DATE, S.NOTES,
+    ROUND(EXTRACT(EPOCH FROM (S.END_TIME - S.START_TIME)) / 3600.0, 2) AS DURATION_HOURS
+  FROM SLEEP S
+  WHERE S.USER_ID = P_USER_ID
+    AND S.SLEEP_DATE >= CURRENT_DATE - (P_DAYS || ' DAYS')::INTERVAL
+  ORDER BY S.SLEEP_DATE DESC, S.START_TIME DESC;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE OR REPLACE FUNCTION get_sleep_summary(p_user_id INT, p_days INT)
+CREATE OR REPLACE FUNCTION GET_SLEEP_SUMMARY(P_USER_ID INT, P_DAYS INT)
 RETURNS TABLE (
-  avg_duration NUMERIC,
-  avg_quality  NUMERIC,
-  total_logs   BIGINT,
-  best_night   NUMERIC,
-  worst_night  NUMERIC
+  AVG_DURATION NUMERIC,
+  AVG_QUALITY  NUMERIC,
+  TOTAL_LOGS   BIGINT,
+  BEST_NIGHT   NUMERIC,
+  WORST_NIGHT  NUMERIC
 ) AS $$
 BEGIN
   RETURN QUERY
   SELECT
-    ROUND(AVG(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600.0)::NUMERIC, 2),
-    ROUND(AVG(s.quality_score)::NUMERIC, 1),
+    ROUND(AVG(EXTRACT(EPOCH FROM (S.END_TIME - S.START_TIME)) / 3600.0)::NUMERIC, 2),
+    ROUND(AVG(S.QUALITY_SCORE)::NUMERIC, 1),
     COUNT(*),
-    ROUND(MAX(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600.0)::NUMERIC, 2),
-    ROUND(MIN(EXTRACT(EPOCH FROM (s.end_time - s.start_time)) / 3600.0)::NUMERIC, 2)
-  FROM sleep s
-  WHERE s.user_id = p_user_id
-    AND s.sleep_date >= CURRENT_DATE - (p_days || ' days')::INTERVAL;
+    ROUND(MAX(EXTRACT(EPOCH FROM (S.END_TIME - S.START_TIME)) / 3600.0)::NUMERIC, 2),
+    ROUND(MIN(EXTRACT(EPOCH FROM (S.END_TIME - S.START_TIME)) / 3600.0)::NUMERIC, 2)
+  FROM SLEEP S
+  WHERE S.USER_ID = P_USER_ID
+    AND S.SLEEP_DATE >= CURRENT_DATE - (P_DAYS || ' DAYS')::INTERVAL;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;

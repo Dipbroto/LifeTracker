@@ -1,180 +1,180 @@
-DROP TRIGGER  IF EXISTS trg_workout_no_future ON workout_session;
-DROP TRIGGER  IF EXISTS trg_workout_positive  ON workout_session;
-DROP FUNCTION IF EXISTS check_workout_date();
-DROP FUNCTION IF EXISTS check_workout_values();
-DROP FUNCTION IF EXISTS get_workout_streak(INT);
-DROP FUNCTION IF EXISTS get_workout_chart(INT, INT);
-DROP FUNCTION IF EXISTS get_workout_chart(INT, INT, INT);
-DROP FUNCTION IF EXISTS get_workout_summary(INT);
-DROP PROCEDURE IF EXISTS log_workout_session(INT,INT,INT,INT,DECIMAL,INT,DATE,TEXT);
+DROP TRIGGER  IF EXISTS TRG_WORKOUT_NO_FUTURE ON WORKOUT_SESSION;
+DROP TRIGGER  IF EXISTS TRG_WORKOUT_POSITIVE  ON WORKOUT_SESSION;
+DROP FUNCTION IF EXISTS CHECK_WORKOUT_DATE();
+DROP FUNCTION IF EXISTS CHECK_WORKOUT_VALUES();
+DROP FUNCTION IF EXISTS GET_WORKOUT_STREAK(INT);
+DROP FUNCTION IF EXISTS GET_WORKOUT_CHART(INT, INT);
+DROP FUNCTION IF EXISTS GET_WORKOUT_CHART(INT, INT, INT);
+DROP FUNCTION IF EXISTS GET_WORKOUT_SUMMARY(INT);
+DROP PROCEDURE IF EXISTS LOG_WORKOUT_SESSION(INT,INT,INT,INT,DECIMAL,INT,DATE,TEXT);
 
-CREATE OR REPLACE FUNCTION check_workout_date()
+CREATE OR REPLACE FUNCTION CHECK_WORKOUT_DATE()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF NEW.workout_date > CURRENT_DATE THEN
-    RAISE EXCEPTION 'Workout date cannot be in the future';
+  IF NEW.WORKOUT_DATE > CURRENT_DATE THEN
+    RAISE EXCEPTION 'WORKOUT DATE CANNOT BE IN THE FUTURE';
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE TRIGGER trg_workout_no_future
-  BEFORE INSERT OR UPDATE ON workout_session
-  FOR EACH ROW EXECUTE FUNCTION check_workout_date();
+CREATE TRIGGER TRG_WORKOUT_NO_FUTURE
+  BEFORE INSERT OR UPDATE ON WORKOUT_SESSION
+  FOR EACH ROW EXECUTE FUNCTION CHECK_WORKOUT_DATE();
 
-CREATE OR REPLACE FUNCTION check_workout_values()
+CREATE OR REPLACE FUNCTION CHECK_WORKOUT_VALUES()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF NEW.reps IS NOT NULL AND NEW.reps <= 0 THEN
-    RAISE EXCEPTION 'Reps must be greater than zero';
+  IF NEW.REPS IS NOT NULL AND NEW.REPS <= 0 THEN
+    RAISE EXCEPTION 'REPS MUST BE GREATER THAN ZERO';
   END IF;
-  IF NEW.sets IS NOT NULL AND NEW.sets <= 0 THEN
-    RAISE EXCEPTION 'Sets must be greater than zero';
+  IF NEW.SETS IS NOT NULL AND NEW.SETS <= 0 THEN
+    RAISE EXCEPTION 'SETS MUST BE GREATER THAN ZERO';
   END IF;
-  IF NEW.weight_kg IS NOT NULL AND NEW.weight_kg <= 0 THEN
-    RAISE EXCEPTION 'Weight must be greater than zero';
+  IF NEW.WEIGHT_KG IS NOT NULL AND NEW.WEIGHT_KG <= 0 THEN
+    RAISE EXCEPTION 'WEIGHT MUST BE GREATER THAN ZERO';
   END IF;
-  IF NEW.duration_minutes IS NOT NULL AND NEW.duration_minutes <= 0 THEN
-    RAISE EXCEPTION 'Duration must be greater than zero';
+  IF NEW.DURATION_MINUTES IS NOT NULL AND NEW.DURATION_MINUTES <= 0 THEN
+    RAISE EXCEPTION 'DURATION MUST BE GREATER THAN ZERO';
   END IF;
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE TRIGGER trg_workout_positive
-  BEFORE INSERT OR UPDATE ON workout_session
-  FOR EACH ROW EXECUTE FUNCTION check_workout_values();
+CREATE TRIGGER TRG_WORKOUT_POSITIVE
+  BEFORE INSERT OR UPDATE ON WORKOUT_SESSION
+  FOR EACH ROW EXECUTE FUNCTION CHECK_WORKOUT_VALUES();
 
-CREATE OR REPLACE FUNCTION get_workout_streak(p_user_id INT)
+CREATE OR REPLACE FUNCTION GET_WORKOUT_STREAK(P_USER_ID INT)
 RETURNS INT AS $$
 DECLARE
-  v_streak     INT  := 0;
-  v_check_date DATE := CURRENT_DATE;
-  v_exists     BOOL;
+  V_STREAK     INT  := 0;
+  V_CHECK_DATE DATE := CURRENT_DATE;
+  V_EXISTS     BOOL;
 BEGIN
   LOOP
     SELECT EXISTS (
-      SELECT 1 FROM workout_session
-      WHERE user_id    = p_user_id
-        AND workout_date = v_check_date
-    ) INTO v_exists;
-    EXIT WHEN NOT v_exists;
-    v_streak     := v_streak + 1;
-    v_check_date := v_check_date - INTERVAL '1 day';
+      SELECT 1 FROM WORKOUT_SESSION
+      WHERE USER_ID    = P_USER_ID
+        AND WORKOUT_DATE = V_CHECK_DATE
+    ) INTO V_EXISTS;
+    EXIT WHEN NOT V_EXISTS;
+    V_STREAK     := V_STREAK + 1;
+    V_CHECK_DATE := V_CHECK_DATE - INTERVAL '1 DAY';
   END LOOP;
-  RETURN v_streak;
+  RETURN V_STREAK;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE OR REPLACE FUNCTION get_workout_chart(
-  p_user_id    INT,
-  p_days       INT,
-  p_workout_id INT DEFAULT NULL
+CREATE OR REPLACE FUNCTION GET_WORKOUT_CHART(
+  P_USER_ID    INT,
+  P_DAYS       INT,
+  P_WORKOUT_ID INT DEFAULT NULL
 )
 RETURNS TABLE (
-  chart_date     DATE,
-  total_duration INT,
-  avg_weight     NUMERIC,
-  total_sets     INT,
-  total_reps     INT,
-  session_count  INT
+  CHART_DATE     DATE,
+  TOTAL_DURATION INT,
+  AVG_WEIGHT     NUMERIC,
+  TOTAL_SETS     INT,
+  TOTAL_REPS     INT,
+  SESSION_COUNT  INT
 ) AS $$
 BEGIN
   RETURN QUERY
   SELECT
-    d.day::DATE,
-    COALESCE(SUM(ws.duration_minutes), 0)::INT,
-    COALESCE(ROUND(AVG(ws.weight_kg)::NUMERIC, 1), 0),
-    COALESCE(SUM(ws.sets), 0)::INT,
-    COALESCE(SUM(ws.reps), 0)::INT,
-    COUNT(ws.workout_date)::INT
+    D.DAY::DATE,
+    COALESCE(SUM(WS.DURATION_MINUTES), 0)::INT,
+    COALESCE(ROUND(AVG(WS.WEIGHT_KG)::NUMERIC, 1), 0),
+    COALESCE(SUM(WS.SETS), 0)::INT,
+    COALESCE(SUM(WS.REPS), 0)::INT,
+    COUNT(WS.WORKOUT_DATE)::INT
   FROM
-    generate_series(
-      CURRENT_DATE - ((p_days - 1) || ' days')::INTERVAL,
+    GENERATE_SERIES(
+      CURRENT_DATE - ((P_DAYS - 1) || ' DAYS')::INTERVAL,
       CURRENT_DATE,
-      '1 day'::INTERVAL
-    ) AS d(day)
-  LEFT JOIN workout_session ws
-    ON  ws.workout_date = d.day::DATE
-    AND ws.user_id      = p_user_id
-    AND (p_workout_id IS NULL OR ws.workout_id = p_workout_id)
-  GROUP BY d.day
-  ORDER BY d.day ASC;
+      '1 DAY'::INTERVAL
+    ) AS D(DAY)
+  LEFT JOIN WORKOUT_SESSION WS
+    ON  WS.WORKOUT_DATE = D.DAY::DATE
+    AND WS.USER_ID      = P_USER_ID
+    AND (P_WORKOUT_ID IS NULL OR WS.WORKOUT_ID = P_WORKOUT_ID)
+  GROUP BY D.DAY
+  ORDER BY D.DAY ASC;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE OR REPLACE FUNCTION get_workout_summary(p_user_id INT)
+CREATE OR REPLACE FUNCTION GET_WORKOUT_SUMMARY(P_USER_ID INT)
 RETURNS TABLE (
-  total_sessions BIGINT,
-  total_duration BIGINT,
-  avg_duration   NUMERIC,
-  top_muscle     VARCHAR,
-  max_weight     NUMERIC,
-  best_lift_exercise VARCHAR, 
-  workouts_30d   BIGINT
+  TOTAL_SESSIONS BIGINT,
+  TOTAL_DURATION BIGINT,
+  AVG_DURATION   NUMERIC,
+  TOP_MUSCLE     VARCHAR,
+  MAX_WEIGHT     NUMERIC,
+  BEST_LIFT_EXERCISE VARCHAR, 
+  WORKOUTS_30D   BIGINT
 ) AS $$
 BEGIN
   RETURN QUERY
   SELECT
     COUNT(*)::BIGINT,
-    COALESCE(SUM(ws.duration_minutes), 0)::BIGINT,
-    COALESCE(ROUND(AVG(ws.duration_minutes)::NUMERIC, 1), 0),
+    COALESCE(SUM(WS.DURATION_MINUTES), 0)::BIGINT,
+    COALESCE(ROUND(AVG(WS.DURATION_MINUTES)::NUMERIC, 1), 0),
     (
-      SELECT w2.muscle_group
-      FROM workout_session ws2
-      JOIN workouts w2 ON ws2.workout_id = w2.workout_id
-      WHERE ws2.user_id = p_user_id
-      GROUP BY w2.muscle_group
+      SELECT W2.MUSCLE_GROUP
+      FROM WORKOUT_SESSION WS2
+      JOIN WORKOUTS W2 ON WS2.WORKOUT_ID = W2.WORKOUT_ID
+      WHERE WS2.USER_ID = P_USER_ID
+      GROUP BY W2.MUSCLE_GROUP
       ORDER BY COUNT(*) DESC
       LIMIT 1
     ),
-    COALESCE(MAX(ws.weight_kg)::NUMERIC, 0),
+    COALESCE(MAX(WS.WEIGHT_KG)::NUMERIC, 0),
     (
-      SELECT w3.workout_name
-      FROM workout_session ws3
-      JOIN workouts w3 ON ws3.workout_id = w3.workout_id
-      WHERE ws3.user_id  = p_user_id
-        AND ws3.weight_kg = (
-          SELECT MAX(weight_kg) FROM workout_session
-          WHERE user_id = p_user_id
+      SELECT W3.WORKOUT_NAME
+      FROM WORKOUT_SESSION WS3
+      JOIN WORKOUTS W3 ON WS3.WORKOUT_ID = W3.WORKOUT_ID
+      WHERE WS3.USER_ID  = P_USER_ID
+        AND WS3.WEIGHT_KG = (
+          SELECT MAX(WEIGHT_KG) FROM WORKOUT_SESSION
+          WHERE USER_ID = P_USER_ID
         )
       LIMIT 1
     ),
     (
-      SELECT COUNT(*) FROM workout_session ws4
-      WHERE ws4.user_id    = p_user_id
-        AND ws4.workout_date >= CURRENT_DATE - INTERVAL '30 days'
+      SELECT COUNT(*) FROM WORKOUT_SESSION WS4
+      WHERE WS4.USER_ID    = P_USER_ID
+        AND WS4.WORKOUT_DATE >= CURRENT_DATE - INTERVAL '30 DAYS'
     )::BIGINT
-  FROM workout_session ws
-  JOIN workouts w ON ws.workout_id = w.workout_id
-  WHERE ws.user_id = p_user_id;
+  FROM WORKOUT_SESSION WS
+  JOIN WORKOUTS W ON WS.WORKOUT_ID = W.WORKOUT_ID
+  WHERE WS.USER_ID = P_USER_ID;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE PLPGSQL;
 
-CREATE OR REPLACE PROCEDURE log_workout_session(
-  p_user_id          INT,
-  p_workout_id       INT,
-  p_reps             INT,
-  p_sets             INT,
-  p_weight_kg        DECIMAL,
-  p_duration_minutes INT,
-  p_workout_date     DATE,
-  p_notes            TEXT
+CREATE OR REPLACE PROCEDURE LOG_WORKOUT_SESSION(
+  P_USER_ID          INT,
+  P_WORKOUT_ID       INT,
+  P_REPS             INT,
+  P_SETS             INT,
+  P_WEIGHT_KG        DECIMAL,
+  P_DURATION_MINUTES INT,
+  P_WORKOUT_DATE     DATE,
+  P_NOTES            TEXT
 )
-LANGUAGE plpgsql AS $$
+LANGUAGE PLPGSQL AS $$
 BEGIN
-  INSERT INTO workout_session
-    (user_id, workout_id, reps, sets, weight_kg, duration_minutes, workout_date, notes)
+  INSERT INTO WORKOUT_SESSION
+    (USER_ID, WORKOUT_ID, REPS, SETS, WEIGHT_KG, DURATION_MINUTES, WORKOUT_DATE, NOTES)
   VALUES
-    (p_user_id, p_workout_id, p_reps, p_sets,
-     p_weight_kg, p_duration_minutes, p_workout_date, p_notes)
-  ON CONFLICT (user_id, workout_id, workout_date)
+    (P_USER_ID, P_WORKOUT_ID, P_REPS, P_SETS,
+     P_WEIGHT_KG, P_DURATION_MINUTES, P_WORKOUT_DATE, P_NOTES)
+  ON CONFLICT (USER_ID, WORKOUT_ID, WORKOUT_DATE)
   DO UPDATE SET
-    reps             = EXCLUDED.reps,
-    sets             = EXCLUDED.sets,
-    weight_kg        = EXCLUDED.weight_kg,
-    duration_minutes = EXCLUDED.duration_minutes,
-    notes            = EXCLUDED.notes,
-    completed_at     = CURRENT_TIMESTAMP;
+    REPS             = EXCLUDED.REPS,
+    SETS             = EXCLUDED.SETS,
+    WEIGHT_KG        = EXCLUDED.WEIGHT_KG,
+    DURATION_MINUTES = EXCLUDED.DURATION_MINUTES,
+    NOTES            = EXCLUDED.NOTES,
+    COMPLETED_AT     = CURRENT_TIMESTAMP;
 END;
 $$;
