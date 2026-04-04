@@ -102,7 +102,6 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ── Trigger function: block zero/negative amounts ──────────
 CREATE OR REPLACE FUNCTION check_positive_amount()
 RETURNS TRIGGER AS $$
 BEGIN
