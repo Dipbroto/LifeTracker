@@ -160,7 +160,7 @@ async function startServer() {
         WHERE contact_id = $7 AND user_id = $8
         RETURNING *`,
         [full_name, relationship, phone_number, blood_type, email, address,
-        contact_id, req.user.user_id]
+          contact_id, req.user.user_id]
       );
       if (result.rowCount === 0)
         return res.status(404).json({ error: 'Contact not found' });
@@ -258,7 +258,7 @@ async function startServer() {
         [
           req.user.user_id, medicine_id, frequency, dosage,
           start_date,
-          end_date      || null,
+          end_date || null,
           reminder_time || null,
           prescribed_by || null
         ]
@@ -305,6 +305,48 @@ async function startServer() {
       );
       res.json({ success: true });
     } catch (error: any) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
+  // ADDED COMMIT ROLLBACK
+  app.patch('/api/takes/complete-full/:medicineId', authenticateToken, async (req: any, res: any) => {
+    try {
+      const { medicineId } = req.params;
+      const { mood_id, intensity_level, notes } = req.body;
+
+      const medResult = await query(
+        `SELECT t.*, m.medicine_name
+         FROM takes t
+         JOIN medicine m ON t.medicine_id = m.medicine_id
+         WHERE t.user_id = $1 AND t.medicine_id = $2`,
+        [req.user.user_id, parseInt(medicineId)]
+      );
+      if (medResult.rows.length === 0)
+        return res.status(404).json({ error: 'Medicine course not found' });
+      const medicineName = medResult.rows[0].medicine_name;
+
+      await query('BEGIN');
+      try {
+        await query(
+          'CALL mark_medicine_complete($1::INT, $2::INT)',
+          [req.user.user_id, parseInt(medicineId)]
+        );
+
+        await query(
+          `INSERT INTO goals (user_id, goal_title, goal_type, priority_level, is_completed, end_date)
+           VALUES ($1, $2, 'Health', 'High', true, CURRENT_DATE)`,
+          [req.user.user_id, `${medicineName} course completion`]
+        );
+
+        await query('COMMIT');
+        res.json({ success: true, medicine: medicineName });
+      } catch (txError) {
+        await query('ROLLBACK');
+        throw txError;
+      }
+    } catch (error) {
       console.error(error);
       res.status(500).json({ error: 'Database error' });
     }
@@ -364,7 +406,7 @@ async function startServer() {
           $4::VARCHAR, $5::TIME, $6::TIME, $7::VARCHAR
         )`,
         [req.user.user_id, class_id, instructor ?? null,
-        class_day, start_time, end_time, semester]
+          class_day, start_time, end_time, semester]
       );
       res.json({ success: true });
     } catch (error: any) {
@@ -618,7 +660,7 @@ async function startServer() {
     try {
       const { userId } = req.params;
       if (parseInt(userId) !== req.user.user_id) return res.sendStatus(403);
-      const year  = parseInt(req.query.year  as string) || new Date().getFullYear();
+      const year = parseInt(req.query.year as string) || new Date().getFullYear();
       const month = parseInt(req.query.month as string) || new Date().getMonth() + 1;
       const result = await query(
         `SELECT * FROM get_expense_by_category($1, $2, $3)`,
@@ -712,7 +754,7 @@ async function startServer() {
     try {
       const { userId } = req.params;
       if (parseInt(userId) !== req.user.user_id) return res.sendStatus(403);
-      const days       = parseInt(req.query.days as string) || 7;
+      const days = parseInt(req.query.days as string) || 7;
       const workout_id = req.query.workout_id
         ? parseInt(req.query.workout_id as string)
         : null;
@@ -756,12 +798,12 @@ async function startServer() {
         [
           req.user.user_id,
           workout_id,
-          reps             ?? null,
-          sets             ?? null,
-          weight_kg        ?? null,
+          reps ?? null,
+          sets ?? null,
+          weight_kg ?? null,
           duration_minutes ?? null,
-          workout_date     ?? new Date().toISOString().split('T')[0],
-          notes            ?? null
+          workout_date ?? new Date().toISOString().split('T')[0],
+          notes ?? null
         ]
       );
       res.json({ success: true });
@@ -790,6 +832,7 @@ async function startServer() {
     }
   });
 
+  // ADDED COMMIT ROLLBACK
   app.patch('/api/goals/:goal_id', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
@@ -819,7 +862,7 @@ async function startServer() {
           );
         }
         await query('COMMIT');
-        3.02
+        res.json(result?.rows[0] ?? { success: true });
       } catch (txError) {
         await query('ROLLBACK');
         throw txError;
@@ -855,9 +898,9 @@ async function startServer() {
         ORDER BY
           CASE priority_level
             WHEN 'Critical' THEN 1
-            WHEN 'High'     THEN 2
-            WHEN 'Medium'   THEN 3
-            WHEN 'Low'      THEN 4
+            WHEN 'High' THEN 2
+            WHEN 'Medium' THEN 3
+            WHEN 'Low' THEN 4
           END,
           end_date ASC NULLS LAST`,
         [req.user.user_id]

@@ -41,6 +41,11 @@ function parseFreq(freq: string): [number, number, number] {
   return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
 }
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Medicines({ user }: { user: any }) {
   const [takes, setTakes] = useState<Medicine[]>([]);
   const [medicinesList, setMedicinesList] = useState<any[]>([]);
@@ -49,6 +54,7 @@ export default function Medicines({ user }: { user: any }) {
   const [filter, setFilter] = useState<'all' | 'ongoing' | 'completed'>('all');
   const [formError, setFormError] = useState('');
   const [doseErrors, setDoseErrors] = useState<Record<number, string>>({});
+  const [completeError, setCompleteError] = useState<Record<number, string>>({});
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -67,8 +73,8 @@ export default function Medicines({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [takesRes, medsRes] = await Promise.all([
-        fetch(`/api/takes/${user.user_id}`),
-        fetch('/api/medicines')
+        fetch(`/api/takes/${user.user_id}`, { headers: authHeaders() }),
+        fetch('/api/medicines', { headers: authHeaders() })
       ]);
       const takesData = await takesRes.json();
       const medsData = await medsRes.json();
@@ -95,9 +101,8 @@ export default function Medicines({ user }: { user: any }) {
     try {
       const res = await fetch('/api/takes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          user_id: user.user_id,
           medicine_id: parseInt(formData.medicine_id),
           frequency: formData.frequency.trim(),
           dosage: formData.dosage,
@@ -123,6 +128,7 @@ export default function Medicines({ user }: { user: any }) {
     const [m, n, ni] = parseFreq(med.frequency);
     const slotVal = [m, n, ni][slotIndex];
     setDoseErrors(prev => ({ ...prev, [med.medicine_id]: '' }));
+
     if (slotVal === 0) {
       setDoseErrors(prev => ({
         ...prev,
@@ -142,7 +148,7 @@ export default function Medicines({ user }: { user: any }) {
     try {
       const res = await fetch(
         `/api/takes/dose/${user.user_id}/${med.medicine_id}`,
-        { method: 'PATCH', headers: { 'Content-Type': 'application/json' } }
+        { method: 'PATCH', headers: authHeaders() }
       );
       const data = await res.json();
       if (!res.ok) {
@@ -155,12 +161,21 @@ export default function Medicines({ user }: { user: any }) {
   };
 
   const handleComplete = async (med: Medicine) => {
+    setCompleteError(prev => ({ ...prev, [med.medicine_id]: '' }));
     setSaving(true);
     try {
-      await fetch(
-        `/api/takes/complete/${user.user_id}/${med.medicine_id}`,
-        { method: 'PATCH', headers: { 'Content-Type': 'application/json' } }
+      const res = await fetch(
+        `/api/takes/complete-full/${med.medicine_id}`,
+        { method: 'PATCH', headers: authHeaders() }
       );
+      const data = await res.json();
+      if (!res.ok) {
+        setCompleteError(prev => ({
+          ...prev,
+          [med.medicine_id]: data.error ?? 'Failed to complete course'
+        }));
+        return;
+      }
       await fetchData();
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -207,7 +222,6 @@ export default function Medicines({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Medicine Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>medicines</em></h1>
@@ -232,7 +246,6 @@ export default function Medicines({ user }: { user: any }) {
           </div>
         </div>
 
-        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add Medicine</h2>
           {formError && <div className={styles.errorBanner}>{formError}</div>}
@@ -369,11 +382,11 @@ export default function Medicines({ user }: { user: any }) {
                 const totalDosage = parseInt(med.dosage);
                 const pct = Math.min((med.doses_taken / totalDosage) * 100, 100);
                 const doseErr = doseErrors[med.medicine_id];
+                const completeErr = completeError[med.medicine_id];
 
                 return (
                   <div key={med.medicine_id} className={styles.medCard}>
 
-                    {}
                     <div className={styles.medCardHeader}>
                       <div>
                         <p className={styles.medName}>{med.medicine_name}</p>
@@ -390,12 +403,10 @@ export default function Medicines({ user }: { user: any }) {
 
                     <div className={styles.medCardBody}>
 
-                      {}
                       {med.description && (
                         <p className={styles.medDesc}>{med.description}</p>
                       )}
 
-                      {}
                       <div className={styles.medRow}>
                         <span className={styles.medRowLabel}>Frequency</span>
                         <span className={styles.medRowValue}>
@@ -409,7 +420,6 @@ export default function Medicines({ user }: { user: any }) {
                         </span>
                       </div>
 
-                      {}
                       <div className={styles.progressWrap}>
                         <div className={styles.progressLabel}>
                           <span>{med.doses_taken} taken</span>
@@ -441,7 +451,6 @@ export default function Medicines({ user }: { user: any }) {
                         </span>
                       </div>
 
-                      {}
                       {med.days_remaining !== null && !med.is_completed && (
                         <div className={styles.medRow}>
                           <span className={styles.medRowLabel}>Days left</span>
@@ -454,7 +463,6 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {}
                       {med.is_overdue && (
                         <div className={styles.overdueBanner}>
                           🔴 Overdue — end date passed but course not complete
@@ -472,14 +480,18 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {}
                       {doseErr && (
                         <div className={styles.errorBanner} style={{ margin: 0 }}>
                           {doseErr}
                         </div>
                       )}
 
-                      {}
+                      {completeErr && (
+                        <div className={styles.errorBanner} style={{ margin: 0 }}>
+                          {completeErr}
+                        </div>
+                      )}
+
                       {!med.is_completed && (
                         <div className={styles.doseRow}>
                           {DOSE_SLOTS.map((slot, idx) => {
@@ -487,8 +499,7 @@ export default function Medicines({ user }: { user: any }) {
                             return (
                               <button
                                 key={slot.key}
-                                className={`${styles.doseBtn} ${val === 0 ? styles.doseBtnZero : ''
-                                  }`}
+                                className={`${styles.doseBtn} ${val === 0 ? styles.doseBtnZero : ''}`}
                                 onClick={() => handleDose(med, idx)}
                                 disabled={val === 0 || saving}
                                 title={val === 0
@@ -506,7 +517,6 @@ export default function Medicines({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {}
                       {!med.is_completed && (
                         <button
                           className={styles.completeBtn}
