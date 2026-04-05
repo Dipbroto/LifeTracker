@@ -1035,6 +1035,47 @@ async function startServer() {
     }
   });
 
+  app.delete('/api/user/account', authenticateToken, async (req: any, res: any) => {
+    try {
+      const { password } = req.body;
+
+      const userResult = await query(
+        'SELECT password_hash FROM users WHERE user_id = $1',
+        [req.user.user_id]
+      );
+      if (userResult.rows.length === 0)
+        return res.status(404).json({ error: 'User not found' });
+
+      const validPassword = await bcrypt.compare(password, userResult.rows[0].password_hash);
+      if (!validPassword)
+        return res.status(401).json({ error: 'Incorrect password' });
+
+      await query('BEGIN');
+      try {
+        await query('DELETE FROM workout_session WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM sleep WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM mood_status WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM goals WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM takes WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM income WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM expenses WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM emergency_contacts WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM organizes WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM watches WHERE user_id = $1', [req.user.user_id]);
+        await query('DELETE FROM users WHERE user_id = $1', [req.user.user_id]);
+
+        await query('COMMIT');
+        res.json({ success: true });
+      } catch (txError) {
+        await query('ROLLBACK');
+        throw txError;
+      }
+    } catch (error) {
+      console.error(error);
+      res.status(500).json({ error: 'Database error' });
+    }
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true },
