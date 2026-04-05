@@ -121,7 +121,7 @@ async function startServer() {
     }
   });
 
-  // COMMIT ROLLBACK ADDED HERE
+
   app.put('/api/user/password', authenticateToken, async (req: any, res: any) => {
     await query('BEGIN');
     try {
@@ -310,7 +310,6 @@ async function startServer() {
     }
   });
 
-  // ADDED COMMIT ROLLBACK
   app.patch('/api/takes/complete-full/:medicineId', authenticateToken, async (req: any, res: any) => {
     try {
       const { medicineId } = req.params;
@@ -832,7 +831,6 @@ async function startServer() {
     }
   });
 
-  // ADDED COMMIT ROLLBACK
   app.patch('/api/goals/:goal_id', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
