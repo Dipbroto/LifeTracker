@@ -1,27 +1,32 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 const MOOD_COLORS: Record<string, string> = {
-  Happy: '#34d399',
-  Sad: '#818cf8',
+  Happy:   '#34d399',
+  Sad:     '#818cf8',
   Anxious: '#fbbf24',
-  Angry: '#f87171',
-  Calm: '#22d3ee',
+  Angry:   '#f87171',
+  Calm:    '#22d3ee',
 };
 const DEFAULT_COLOR = '#94a3b8';
 type FilterRange = '7d' | '14d' | '30d';
 
 const isSameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
+  a.getMonth()    === b.getMonth()    &&
+  a.getDate()     === b.getDate();
+
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
 
 export default function Moods({ user }: { user: any }) {
-  const [moods, setMoods] = useState<any[]>([]);
+  const [moods, setMoods]         = useState<any[]>([]);
   const [moodTypes, setMoodTypes] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [range, setRange] = useState<FilterRange>('7d');
-  const [formData, setFormData] = useState({
+  const [loading, setLoading]     = useState(true);
+  const [saving, setSaving]       = useState(false);
+  const [range, setRange]         = useState<FilterRange>('7d');
+  const [formData, setFormData]   = useState({
     mood_id: '', intensity_level: 5, notes: ''
   });
 
@@ -30,10 +35,10 @@ export default function Moods({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [typesRes, statusRes] = await Promise.all([
-        fetch('/api/moods'),
-        fetch(`/api/mood-status/${user.user_id}`)
+        fetch('/api/moods',                          { headers: authHeaders() }),
+        fetch(`/api/mood-status/${user.user_id}`,   { headers: authHeaders() })
       ]);
-      const types = await typesRes.json();
+      const types  = await typesRes.json();
       const status = await statusRes.json();
       setMoodTypes(Array.isArray(types) ? types : []);
       if (Array.isArray(types) && types.length > 0)
@@ -58,14 +63,14 @@ export default function Moods({ user }: { user: any }) {
       if (hasLoggedToday) {
         await fetch(`/api/mood-status/${todayLog.mood_status_id}`, {
           method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: user.user_id, ...formData })
+          headers: authHeaders(),
+          body: JSON.stringify({ ...formData })
         });
       } else {
         await fetch('/api/mood-status', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: user.user_id, ...formData })
+          headers: authHeaders(),
+          body: JSON.stringify({ ...formData })
         });
       }
       setFormData(prev => ({ ...prev, notes: '', intensity_level: 5 }));
@@ -100,8 +105,8 @@ export default function Moods({ user }: { user: any }) {
     });
     return Object.entries(map).map(([date, val]) => ({
       date,
-      avg: val.count > 0 ? val.total / val.count : 0,
-      count: val.count,
+      avg:     val.count > 0 ? val.total / val.count : 0,
+      count:   val.count,
       topMood: val.moods[0] ?? null,
     }));
   }, [filtered, range]);

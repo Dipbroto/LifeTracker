@@ -3,8 +3,8 @@ import styles from '../styles/medicines.module.css';
 
 const DOSE_SLOTS = [
   { key: 'morning', label: 'Morning', icon: '🌅' },
-  { key: 'noon', label: 'Noon', icon: '☀️' },
-  { key: 'night', label: 'Night', icon: '🌙' },
+  { key: 'noon',    label: 'Noon',    icon: '☀️' },
+  { key: 'night',   label: 'Night',   icon: '🌙' },
 ];
 
 type Medicine = {
@@ -28,12 +28,12 @@ type Medicine = {
 };
 
 const TYPE_CLASS: Record<string, string> = {
-  Tablet: styles.typeTablet,
-  Capsule: styles.typeCapsule,
-  Syrup: styles.typeSyrup,
+  Tablet:    styles.typeTablet,
+  Capsule:   styles.typeCapsule,
+  Syrup:     styles.typeSyrup,
   Injection: styles.typeInjection,
-  Inhaler: styles.typeInhaler,
-  Drops: styles.typeDrops,
+  Inhaler:   styles.typeInhaler,
+  Drops:     styles.typeDrops,
 };
 
 function parseFreq(freq: string): [number, number, number] {
@@ -47,23 +47,23 @@ const authHeaders = () => ({
 });
 
 export default function Medicines({ user }: { user: any }) {
-  const [takes, setTakes] = useState<Medicine[]>([]);
+  const [takes, setTakes]                 = useState<Medicine[]>([]);
   const [medicinesList, setMedicinesList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'ongoing' | 'completed'>('all');
-  const [formError, setFormError] = useState('');
-  const [doseErrors, setDoseErrors] = useState<Record<number, string>>({});
+  const [loading, setLoading]             = useState(true);
+  const [saving, setSaving]               = useState(false);
+  const [filter, setFilter]               = useState<'all' | 'ongoing' | 'completed'>('all');
+  const [formError, setFormError]         = useState('');
+  const [doseErrors, setDoseErrors]       = useState<Record<number, string>>({});
   const [completeError, setCompleteError] = useState<Record<number, string>>({});
 
   const today = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState({
-    medicine_id: '',
-    frequency: '',
-    dosage: '',
-    start_date: today,
-    end_date: '',
+    medicine_id:   '',
+    frequency:     '',
+    dosage:        '',
+    start_date:    today,
+    end_date:      '',
     reminder_time: '',
     prescribed_by: '',
   });
@@ -73,11 +73,11 @@ export default function Medicines({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [takesRes, medsRes] = await Promise.all([
-        fetch(`/api/takes/${user.user_id}`, { headers: authHeaders() }),
-        fetch('/api/medicines', { headers: authHeaders() })
+        fetch(`/api/takes/${user.user_id}`,  { headers: authHeaders() }),
+        fetch('/api/medicines',              { headers: authHeaders() })
       ]);
       const takesData = await takesRes.json();
-      const medsData = await medsRes.json();
+      const medsData  = await medsRes.json();
       setTakes(Array.isArray(takesData) ? takesData : []);
       setMedicinesList(Array.isArray(medsData) ? medsData : []);
       if (Array.isArray(medsData) && medsData.length > 0)
@@ -103,11 +103,11 @@ export default function Medicines({ user }: { user: any }) {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({
-          medicine_id: parseInt(formData.medicine_id),
-          frequency: formData.frequency.trim(),
-          dosage: formData.dosage,
-          start_date: formData.start_date,
-          end_date: formData.end_date || null,
+          medicine_id:   parseInt(formData.medicine_id),
+          frequency:     formData.frequency.trim(),
+          dosage:        formData.dosage,
+          start_date:    formData.start_date,
+          end_date:      formData.end_date      || null,
           reminder_time: formData.reminder_time || null,
           prescribed_by: formData.prescribed_by || null,
         })
@@ -126,7 +126,7 @@ export default function Medicines({ user }: { user: any }) {
 
   const handleDose = async (med: Medicine, slotIndex: number) => {
     const [m, n, ni] = parseFreq(med.frequency);
-    const slotVal = [m, n, ni][slotIndex];
+    const slotVal    = [m, n, ni][slotIndex];
     setDoseErrors(prev => ({ ...prev, [med.medicine_id]: '' }));
 
     if (slotVal === 0) {
@@ -165,7 +165,7 @@ export default function Medicines({ user }: { user: any }) {
     setSaving(true);
     try {
       const res = await fetch(
-        `/api/takes/complete-full/${med.medicine_id}`,
+        `/api/takes/complete/${user.user_id}/${med.medicine_id}`,
         { method: 'PATCH', headers: authHeaders() }
       );
       const data = await res.json();
@@ -183,13 +183,13 @@ export default function Medicines({ user }: { user: any }) {
 
   const filtered = useMemo(() => {
     if (filter === 'completed') return takes.filter(t => t.is_completed);
-    if (filter === 'ongoing') return takes.filter(t => !t.is_completed);
+    if (filter === 'ongoing')   return takes.filter(t => !t.is_completed);
     return takes;
   }, [takes, filter]);
 
-  const ongoing = takes.filter(t => !t.is_completed).length;
+  const ongoing   = takes.filter(t => !t.is_completed).length;
   const completed = takes.filter(t => t.is_completed).length;
-  const overdue = takes.filter(t => t.is_overdue).length;
+  const overdue   = takes.filter(t => t.is_overdue).length;
 
   if (loading) return (
     <div className={styles.root}>

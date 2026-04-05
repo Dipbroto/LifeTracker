@@ -1,21 +1,26 @@
 import React, { useState } from 'react';
 import { User, Mail, Phone, Lock, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUser: (user: any) => void }) {
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    first_name: user.first_name || '',
-    last_name: user.last_name || '',
+    first_name:   user.first_name   || '',
+    last_name:    user.last_name    || '',
     phone_number: user.phone_number || '',
   });
 
   const [passwordData, setPasswordData] = useState({
     current_password: '',
-    new_password: '',
+    new_password:     '',
     confirm_password: '',
   });
 
-  const [profileMessage, setProfileMessage] = useState({ type: '', text: '' });
+  const [profileMessage, setProfileMessage]   = useState({ type: '', text: '' });
   const [passwordMessage, setPasswordMessage] = useState({ type: '', text: '' });
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
@@ -23,10 +28,7 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
     try {
       const response = await fetch('/api/user', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
+        headers: authHeaders(),
         body: JSON.stringify(formData),
       });
 
@@ -54,13 +56,10 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
     try {
       const response = await fetch('/api/user/password', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
+        headers: authHeaders(),
         body: JSON.stringify({
           current_password: passwordData.current_password,
-          new_password: passwordData.new_password,
+          new_password:     passwordData.new_password,
         }),
       });
 
@@ -81,7 +80,7 @@ export default function Profile({ user, onUpdateUser }: { user: any, onUpdateUse
       <h1 className="text-2xl font-bold text-zinc-800 mb-6">User Profile</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Profile Information */}
+        {}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-zinc-200">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-semibold text-zinc-800 flex items-center">

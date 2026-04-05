@@ -2,34 +2,39 @@ import React, { useState, useEffect, useMemo } from 'react';
 import styles from '../styles/movies.module.css';
 
 const STATUS_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  'Watched': { bg: 'rgba(52,211,153,.12)', text: '#0f7a5a', dot: '#34d399' },
-  'Plan to Watch': { bg: 'rgba(129,140,248,.12)', text: '#4338ca', dot: '#818cf8' },
-  'Watching': { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24' },
-  'Dropped': { bg: 'rgba(248,113,113,.12)', text: '#991b1b', dot: '#f87171' },
+  'Watched':      { bg: 'rgba(52,211,153,.12)',  text: '#0f7a5a', dot: '#34d399' },
+  'Plan to Watch':{ bg: 'rgba(129,140,248,.12)', text: '#4338ca', dot: '#818cf8' },
+  'Watching':     { bg: 'rgba(251,191,36,.12)',  text: '#92400e', dot: '#fbbf24' },
+  'Dropped':      { bg: 'rgba(248,113,113,.12)', text: '#991b1b', dot: '#f87171' },
 };
 
 const MODAL_ACTIONS = [
-  { label: 'Mark as Watched', status: 'Watched', icon: '✓', color: '#34d399' },
-  { label: 'Currently Watching', status: 'Watching', icon: '▶', color: '#fbbf24' },
-  { label: 'Add to Plan to Watch', status: 'Plan to Watch', icon: '＋', color: '#818cf8' },
-  { label: 'Drop it', status: 'Dropped', icon: '✕', color: '#f87171' },
+  { label: 'Mark as Watched',      status: 'Watched',      icon: '✓', color: '#34d399' },
+  { label: 'Currently Watching',   status: 'Watching',     icon: '▶', color: '#fbbf24' },
+  { label: 'Add to Plan to Watch', status: 'Plan to Watch',icon: '＋', color: '#818cf8' },
+  { label: 'Drop it',              status: 'Dropped',      icon: '✕', color: '#f87171' },
 ];
 
 const ALL_STATUSES = ['All', 'Watched', 'Watching', 'Plan to Watch', 'Dropped'];
 type RangeKey = '7d' | '30d' | '90d';
 
-export default function Movies({ user }: { user: any }) {
-  const [watches, setWatches] = useState<any[]>([]);
-  const [moviesList, setMoviesList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [filter, setFilter] = useState('All');
-  const [timeRange, setTimeRange] = useState<RangeKey>('30d');
-  const [selectedMovie, setSelectedMovie] = useState<any | null>(null);
-  const [formData, setFormData] = useState({ watch_id: '', status: 'Watched' });
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
 
-  const [catalogSearch, setCatalogSearch] = useState('');
-  const [catalogGenre, setCatalogGenre] = useState('All');
+export default function Movies({ user }: { user: any }) {
+  const [watches, setWatches]       = useState<any[]>([]);
+  const [moviesList, setMoviesList] = useState<any[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [saving, setSaving]         = useState(false);
+  const [filter, setFilter]         = useState('All');
+  const [timeRange, setTimeRange]   = useState<RangeKey>('30d');
+  const [selectedMovie, setSelectedMovie] = useState<any | null>(null);
+  const [formData, setFormData]     = useState({ watch_id: '', status: 'Watched' });
+
+  const [catalogSearch, setCatalogSearch]       = useState('');
+  const [catalogGenre, setCatalogGenre]         = useState('All');
   const [catalogMinRating, setCatalogMinRating] = useState(0);
 
   useEffect(() => { fetchData(); }, [user.user_id]);
@@ -37,11 +42,11 @@ export default function Movies({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [watchesRes, moviesRes] = await Promise.all([
-        fetch(`/api/watches/${user.user_id}`),
-        fetch('/api/movies')
+        fetch(`/api/watches/${user.user_id}`, { headers: authHeaders() }),
+        fetch('/api/movies',                  { headers: authHeaders() })
       ]);
       const watchesData = await watchesRes.json();
-      const moviesData = await moviesRes.json();
+      const moviesData  = await moviesRes.json();
       setWatches(Array.isArray(watchesData) ? watchesData : []);
       setMoviesList(Array.isArray(moviesData) ? moviesData : []);
       if (Array.isArray(moviesData) && moviesData.length > 0)
@@ -56,9 +61,8 @@ export default function Movies({ user }: { user: any }) {
     try {
       await fetch('/api/watches', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          user_id: user.user_id,
           ...formData,
           watched_date: formData.status === 'Watched'
             ? new Date().toISOString().split('T')[0]
@@ -76,11 +80,10 @@ export default function Movies({ user }: { user: any }) {
     try {
       const response = await fetch(`/api/watches/update/${selectedMovie.watch_id}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
-          status: newStatus,
-          user_id: user.user_id,
-          added_date: selectedMovie.added_date,
+          status:       newStatus,
+          added_date:   selectedMovie.added_date,
           watched_date: newStatus === 'Watched'
             ? new Date().toISOString().split('T')[0]
             : null
@@ -105,10 +108,10 @@ export default function Movies({ user }: { user: any }) {
 
   const filteredCatalog = useMemo(() => {
     return moviesList.filter(m => {
-      const matchSearch = !catalogSearch ||
+      const matchSearch  = !catalogSearch ||
         m.title?.toLowerCase().includes(catalogSearch.toLowerCase());
-      const matchGenre = catalogGenre === 'All' || m.genre === catalogGenre;
-      const matchRating = catalogMinRating === 0 ||
+      const matchGenre   = catalogGenre === 'All' || m.genre === catalogGenre;
+      const matchRating  = catalogMinRating === 0 ||
         (m.imdb_rating && parseFloat(m.imdb_rating) >= catalogMinRating);
       return matchSearch && matchGenre && matchRating;
     });
@@ -148,12 +151,12 @@ export default function Movies({ user }: { user: any }) {
     return Object.entries(map).map(([date, count]) => ({ date, count }));
   }, [watches, timeRange]);
 
-  const maxCount = Math.max(...timelineData.map(d => d.count), 1);
+  const maxCount    = Math.max(...timelineData.map(d => d.count), 1);
   const totalWatched = timelineData.reduce((s, d) => s + d.count, 0);
 
-  const watchedCount = watches.filter(w => w.status === 'Watched').length;
+  const watchedCount  = watches.filter(w => w.status === 'Watched').length;
   const watchingCount = watches.filter(w => w.status === 'Watching').length;
-  const planCount = watches.filter(w => w.status === 'Plan to Watch').length;
+  const planCount     = watches.filter(w => w.status === 'Plan to Watch').length;
 
   if (loading) return (
     <div className={styles.root}>

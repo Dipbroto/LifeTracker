@@ -4,27 +4,32 @@ import styles from '../styles/workouts.module.css';
 type RangeKey = '7d' | '15d' | '30d' | '100d';
 type ChartMode = 'duration' | 'weight' | 'reps';
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Workouts({ user }: { user: any }) {
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string>('all');
-  const [workoutTypes, setWorkoutTypes] = useState<any[]>([]);
-  const [summary, setSummary] = useState<any>({});
-  const [chartData, setChartData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [range, setRange] = useState<RangeKey>('7d');
-  const [chartMode, setChartMode] = useState<ChartMode>('duration');
+  const [workoutTypes, setWorkoutTypes]           = useState<any[]>([]);
+  const [summary, setSummary]                     = useState<any>({});
+  const [chartData, setChartData]                 = useState<any[]>([]);
+  const [loading, setLoading]                     = useState(true);
+  const [saving, setSaving]                       = useState(false);
+  const [error, setError]                         = useState('');
+  const [range, setRange]                         = useState<RangeKey>('7d');
+  const [chartMode, setChartMode]                 = useState<ChartMode>('duration');
 
   const today = new Date().toISOString().split('T')[0];
 
   const [formData, setFormData] = useState({
-    workout_id: '',
-    reps: '',
-    sets: '',
-    weight_kg: '',
+    workout_id:       '',
+    reps:             '',
+    sets:             '',
+    weight_kg:        '',
     duration_minutes: '',
-    workout_date: today,
-    notes: ''
+    workout_date:     today,
+    notes:            ''
   });
 
   useEffect(() => { fetchAll(); }, [user.user_id]);
@@ -35,19 +40,19 @@ export default function Workouts({ user }: { user: any }) {
 
   const buildChartUrl = (workoutId: string, currentRange: RangeKey) => {
     const days = currentRange === '7d' ? 7 : currentRange === '15d' ? 15 : currentRange === '30d' ? 30 : 100;
-    const wid = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
+    const wid  = workoutId !== 'all' ? `&workout_id=${workoutId}` : '';
     return `/api/workout-chart/${user.user_id}?days=${days}${wid}`;
   };
 
   const fetchAll = async () => {
     try {
       const [typesRes, summaryRes, chartRes] = await Promise.all([
-        fetch('/api/workouts'),
-        fetch(`/api/workout-summary/${user.user_id}`),
-        fetch(buildChartUrl(selectedWorkoutId, range))
+        fetch('/api/workouts',                          { headers: authHeaders() }),
+        fetch(`/api/workout-summary/${user.user_id}`,  { headers: authHeaders() }),
+        fetch(buildChartUrl(selectedWorkoutId, range),  { headers: authHeaders() })
       ]);
       const types = await typesRes.json();
-      const sum = await summaryRes.json();
+      const sum   = await summaryRes.json();
       const chart = await chartRes.json();
 
       setWorkoutTypes(Array.isArray(types) ? types : []);
@@ -61,7 +66,7 @@ export default function Workouts({ user }: { user: any }) {
 
   const fetchChart = async (workoutId: string, currentRange: RangeKey) => {
     try {
-      const res = await fetch(buildChartUrl(workoutId, currentRange));
+      const res  = await fetch(buildChartUrl(workoutId, currentRange), { headers: authHeaders() });
       const data = await res.json();
       setChartData(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -74,16 +79,16 @@ export default function Workouts({ user }: { user: any }) {
     try {
       const res = await fetch('/api/workout-sessions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
+        // user_id removed — backend now reads it from the token
         body: JSON.stringify({
-          user_id: user.user_id,
-          workout_id: parseInt(formData.workout_id),
-          reps: formData.reps ? parseInt(formData.reps) : null,
-          sets: formData.sets ? parseInt(formData.sets) : null,
-          weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : null,
+          workout_id:       parseInt(formData.workout_id),
+          reps:             formData.reps             ? parseInt(formData.reps)             : null,
+          sets:             formData.sets             ? parseInt(formData.sets)             : null,
+          weight_kg:        formData.weight_kg        ? parseFloat(formData.weight_kg)      : null,
           duration_minutes: formData.duration_minutes ? parseInt(formData.duration_minutes) : null,
-          workout_date: formData.workout_date,
-          notes: formData.notes || null,
+          workout_date:     formData.workout_date,
+          notes:            formData.notes || null,
         })
       });
       const data = await res.json();
@@ -102,8 +107,8 @@ export default function Workouts({ user }: { user: any }) {
       label: range === '100d'
         ? `${i + 1}`
         : new Date(d.chart_date).toLocaleDateString('en-US', {
-          month: 'short', day: 'numeric'
-        }),
+            month: 'short', day: 'numeric'
+          }),
       dayNumber: i + 1,
       value: chartMode === 'duration'
         ? (d.total_duration ?? 0)
@@ -138,11 +143,11 @@ export default function Workouts({ user }: { user: any }) {
     ? workoutTypes.find(w => w.workout_id.toString() === selectedWorkoutId)?.workout_name ?? ''
     : '';
 
-  const streak = summary.streak ?? 0;
-  const totalDur = summary.total_duration ?? 0;
-  const maxWeight = parseFloat(summary.max_weight ?? 0);
-  const bestLiftExercise = summary.best_lift_exercise ?? '';
-  const w30d = summary.workouts_30d ?? 0;
+  const streak            = summary.streak            ?? 0;
+  const totalDur          = summary.total_duration    ?? 0;
+  const maxWeight         = parseFloat(summary.max_weight ?? 0);
+  const bestLiftExercise  = summary.best_lift_exercise ?? '';
+  const w30d              = summary.workouts_30d       ?? 0;
 
   if (loading) return (
     <div className={styles.root}>

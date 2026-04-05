@@ -23,9 +23,9 @@ function getSleepMessage(hours: number, quality: number): {
 
 function getBarColor(hours: number): string {
   if (hours === 0) return '#e2e8f0';
-  if (hours < 5) return '#f87171';
-  if (hours < 6) return '#fbbf24';
-  if (hours <= 9) return '#8b5cf6';
+  if (hours < 5)   return '#f87171';
+  if (hours < 6)   return '#fbbf24';
+  if (hours <= 9)  return '#8b5cf6';
   return '#f97316';
 }
 
@@ -36,12 +36,17 @@ function getQualityColor(score: number): string {
   return '#ef4444';
 }
 
+const authHeaders = () => ({
+  'Content-Type': 'application/json',
+  'Authorization': `Bearer ${localStorage.getItem('token')}`,
+});
+
 export default function Sleep({ user }: { user: any }) {
   const [sleepLogs, setSleepLogs] = useState<any[]>([]);
-  const [summary, setSummary] = useState<any>({});
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [range, setRange] = useState<RangeKey>('7d');
+  const [summary, setSummary]     = useState<any>({});
+  const [loading, setLoading]     = useState(true);
+  const [saving, setSaving]       = useState(false);
+  const [range, setRange]         = useState<RangeKey>('7d');
 
   const [formData, setFormData] = useState({
     start_time: '', end_time: '', quality_score: 7, notes: ''
@@ -52,11 +57,11 @@ export default function Sleep({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [logsRes, summaryRes] = await Promise.all([
-        fetch(`/api/sleep/${user.user_id}?days=30`),
-        fetch(`/api/sleep-summary/${user.user_id}?days=30`)
+        fetch(`/api/sleep/${user.user_id}?days=30`,         { headers: authHeaders() }),
+        fetch(`/api/sleep-summary/${user.user_id}?days=30`, { headers: authHeaders() })
       ]);
       const logs = await logsRes.json();
-      const sum = await summaryRes.json();
+      const sum  = await summaryRes.json();
       setSleepLogs(Array.isArray(logs) ? logs : []);
       setSummary(sum ?? {});
     } catch (e) { console.error(e); }
@@ -69,8 +74,8 @@ export default function Sleep({ user }: { user: any }) {
     try {
       await fetch('/api/sleep', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: user.user_id, ...formData })
+        headers: authHeaders(),
+        body: JSON.stringify({ ...formData })
       });
       setFormData({ start_time: '', end_time: '', quality_score: 7, notes: '' });
       await fetchData();
@@ -94,26 +99,26 @@ export default function Sleep({ user }: { user: any }) {
         month: 'short', day: 'numeric'
       });
       if (key in map) {
-        map[key].hours += parseFloat(s.duration_hours ?? 0);
+        map[key].hours   += parseFloat(s.duration_hours ?? 0);
         map[key].quality += s.quality_score ?? 0;
-        map[key].count += 1;
+        map[key].count   += 1;
       }
     });
 
     return Object.entries(map).map(([date, val]) => ({
       date,
-      hours: val.count > 0 ? Math.round(val.hours * 10) / 10 : 0,
+      hours:   val.count > 0 ? Math.round(val.hours * 10) / 10 : 0,
       quality: val.count > 0 ? Math.round(val.quality / val.count * 10) / 10 : 0,
-      count: val.count,
+      count:   val.count,
     }));
   }, [sleepLogs, range]);
 
   const maxHours = Math.max(...chartData.map(d => d.hours), 9);
 
   const avgDuration = summary.avg_duration ? parseFloat(summary.avg_duration) : null;
-  const avgQuality = summary.avg_quality ? parseFloat(summary.avg_quality) : null;
-  const totalLogs = summary.total_logs ?? 0;
-  const bestNight = summary.best_night ? parseFloat(summary.best_night) : null;
+  const avgQuality  = summary.avg_quality  ? parseFloat(summary.avg_quality)  : null;
+  const totalLogs   = summary.total_logs   ?? 0;
+  const bestNight   = summary.best_night   ? parseFloat(summary.best_night)   : null;
 
   if (loading) return (
     <div className={styles.root}>
