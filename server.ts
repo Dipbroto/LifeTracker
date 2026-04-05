@@ -790,39 +790,40 @@ async function startServer() {
     }
   });
 
-  app.patch('/api/goals/:goal_id/complete', authenticateToken, async (req: any, res: any) => {
+  app.patch('/api/goals/:goal_id', authenticateToken, async (req: any, res: any) => {
     try {
       const { goal_id } = req.params;
-      const result = await query(
-        `UPDATE goals
-        SET is_completed = NOT COALESCE(is_completed, false)
-        WHERE goal_id = $1 AND user_id = $2
-        RETURNING *`,
-        [parseInt(goal_id), req.user.user_id]
-      );
-      if (result.rowCount === 0)
-        return res.status(404).json({ error: 'Goal not found' });
-      res.json(result.rows[0]);
-    } catch (error) {
-      console.error(error);
-      res.status(500).json({ error: 'Database error' });
-    }
-  });
+      const { end_date, toggle_complete } = req.body;
 
-  app.patch('/api/goals/:goal_id/extend', authenticateToken, async (req: any, res: any) => {
-    try {
-      const { goal_id } = req.params;
-      const { end_date } = req.body;
-      const result = await query(
-        `UPDATE goals
-        SET end_date = $1
-        WHERE goal_id = $2 AND user_id = $3
-        RETURNING *`,
-        [end_date, parseInt(goal_id), req.user.user_id]
-      );
-      if (result.rowCount === 0)
-        return res.status(404).json({ error: 'Goal not found' });
-      res.json(result.rows[0]);
+      await query('BEGIN');
+      try {
+        let result;
+
+        if (toggle_complete) {
+          result = await query(
+            `UPDATE goals
+            SET is_completed = NOT COALESCE(is_completed, false)
+            WHERE goal_id = $1 AND user_id = $2
+            RETURNING *`,
+            [parseInt(goal_id), req.user.user_id]
+          );
+        }
+
+        if (end_date) {
+          result = await query(
+            `UPDATE goals
+            SET end_date = $1
+            WHERE goal_id = $2 AND user_id = $3
+            RETURNING *`,
+            [end_date, parseInt(goal_id), req.user.user_id]
+          );
+        }
+        await query('COMMIT');
+        3.02
+      } catch (txError) {
+        await query('ROLLBACK');
+        throw txError;
+      }
     } catch (error) {
       console.error(error);
       res.status(500).json({ error: 'Database error' });

@@ -5,10 +5,10 @@ const PRIORITY_ORDER = ['Critical', 'High', 'Medium', 'Low', 'Completed'];
 
 const PRIORITY_COLORS: Record<string, { bg: string; text: string; dot: string; var: string }> = {
   Critical: { bg: 'rgba(239,68,68,.12)', text: '#991b1b', dot: '#ef4444', var: '#ef4444' },
-  High:     { bg: 'rgba(249,115,22,.12)', text: '#9a3412', dot: '#f97316', var: '#f97316' },
-  Medium:   { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24', var: '#fbbf24' },
-  Low:      { bg: 'rgba(148,163,184,.12)', text: '#475569', dot: '#94a3b8', var: '#94a3b8' },
-  Completed:{ bg: 'rgba(80, 88, 100, 0.12)', text: '#3bad51', dot: '#313b48', var: '#55b053' },
+  High: { bg: 'rgba(249,115,22,.12)', text: '#9a3412', dot: '#f97316', var: '#f97316' },
+  Medium: { bg: 'rgba(251,191,36,.12)', text: '#92400e', dot: '#fbbf24', var: '#fbbf24' },
+  Low: { bg: 'rgba(148,163,184,.12)', text: '#475569', dot: '#94a3b8', var: '#94a3b8' },
+  Completed: { bg: 'rgba(80, 88, 100, 0.12)', text: '#3bad51', dot: '#313b48', var: '#55b053' },
 };
 
 const ALL_PRIORITIES = ['All', 'Critical', 'High', 'Medium', 'Low', 'Completed'];
@@ -29,28 +29,26 @@ const authHeaders = () => ({
 });
 
 export default function Goals({ user }: { user: any }) {
-  const [goals, setGoals]         = useState<any[]>([]);
-  const [loading, setLoading]     = useState(true);
-  const [saving, setSaving]       = useState(false);
-  const [filter, setFilter]       = useState('All');
+  const [goals, setGoals] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('All');
   const [selectedGoal, setSelectedGoal] = useState<any | null>(null);
-  const [newEndDate, setNewEndDate]     = useState('');
+  const [newEndDate, setNewEndDate] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [formData, setFormData] = useState({
-    goal_title:     '',
-    goal_type:      '',
+    goal_title: '',
+    goal_type: '',
     priority_level: 'Medium',
-    end_date:       ''
+    end_date: ''
   });
 
   useEffect(() => { fetchData(); }, [user.user_id]);
 
   const fetchData = async () => {
     try {
-      const res = await fetch(`/api/goals/${user.user_id}`, {
-        headers: authHeaders()
-      });
+      const res = await fetch(`/api/goals/${user.user_id}`, { headers: authHeaders() });
       const data = await res.json();
       setGoals(Array.isArray(data) ? data : []);
     } catch (e) { console.error(e); }
@@ -64,10 +62,7 @@ export default function Goals({ user }: { user: any }) {
       await fetch('/api/goals', {
         method: 'POST',
         headers: authHeaders(),
-        body: JSON.stringify({
-          ...formData,
-          end_date: formData.end_date || null
-        })
+        body: JSON.stringify({ ...formData, end_date: formData.end_date || null })
       });
       setFormData({ goal_title: '', goal_type: '', priority_level: 'Medium', end_date: '' });
       await fetchData();
@@ -75,15 +70,21 @@ export default function Goals({ user }: { user: any }) {
     finally { setSaving(false); }
   };
 
+  const patchGoal = async (goal_id: number, body: object) => {
+    const res = await fetch(`/api/goals/${goal_id}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error(await res.text());
+  };
+
   const handleComplete = async () => {
     if (!selectedGoal) return;
     setSaving(true);
     setSelectedGoal(null);
     try {
-      await fetch(`/api/goals/${selectedGoal.goal_id}/complete`, {
-        method: 'PATCH',
-        headers: authHeaders(),
-      });
+      await patchGoal(selectedGoal.goal_id, { toggle_complete: true });
       await fetchData();
     } catch (e) { console.error(e); }
     finally { setSaving(false); }
@@ -94,11 +95,19 @@ export default function Goals({ user }: { user: any }) {
     setSaving(true);
     setSelectedGoal(null);
     try {
-      await fetch(`/api/goals/${selectedGoal.goal_id}/extend`, {
-        method: 'PATCH',
-        headers: authHeaders(),
-        body: JSON.stringify({ end_date: newEndDate })
-      });
+      await patchGoal(selectedGoal.goal_id, { end_date: newEndDate });
+      setNewEndDate('');
+      await fetchData();
+    } catch (e) { console.error(e); }
+    finally { setSaving(false); }
+  };
+
+  const handleCompleteAndExtend = async () => {
+    if (!selectedGoal || !newEndDate) return;
+    setSaving(true);
+    setSelectedGoal(null);
+    try {
+      await patchGoal(selectedGoal.goal_id, { toggle_complete: true, end_date: newEndDate });
       setNewEndDate('');
       await fetchData();
     } catch (e) { console.error(e); }
@@ -139,10 +148,10 @@ export default function Goals({ user }: { user: any }) {
     return sortedGoals.filter(g => g.priority_level === filter && !g.is_completed);
   }, [sortedGoals, filter]);
 
-  const total     = goals.length;
+  const total = goals.length;
   const completed = goals.filter(g => g.is_completed).length;
-  const active    = goals.filter(g => !g.is_completed).length;
-  const critical  = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
+  const active = goals.filter(g => !g.is_completed).length;
+  const critical = goals.filter(g => g.priority_level === 'Critical' && !g.is_completed).length;
 
   const closeModal = () => {
     setSelectedGoal(null);
@@ -169,7 +178,6 @@ export default function Goals({ user }: { user: any }) {
   return (
     <div className={styles.root}>
 
-      {}
       {saving && (
         <div className={styles.savingOverlay}>
           <div className={styles.savingCard}>
@@ -180,7 +188,6 @@ export default function Goals({ user }: { user: any }) {
         </div>
       )}
 
-      {}
       {selectedGoal && (
         <div className={styles.modalBackdrop} onClick={closeModal}>
           <div className={styles.modalCard} onClick={e => e.stopPropagation()}>
@@ -194,7 +201,6 @@ export default function Goals({ user }: { user: any }) {
                 : ''}
             </p>
 
-            {}
             <div className={styles.modalSection}>
               <p className={styles.modalSectionTitle}>Actions</p>
               <div className={styles.modalActions}>
@@ -218,7 +224,6 @@ export default function Goals({ user }: { user: any }) {
               </div>
             </div>
 
-            {}
             <div className={styles.modalSection}>
               <p className={styles.modalSectionTitle}>Extend Target Date</p>
               <input
@@ -228,16 +233,25 @@ export default function Goals({ user }: { user: any }) {
                 min={new Date().toISOString().split('T')[0]}
                 onChange={e => setNewEndDate(e.target.value)}
               />
-              <button
-                className={styles.modalDateBtn}
-                onClick={handleExtendDate}
-                disabled={!newEndDate}
-              >
-                ↗ Update Date
-              </button>
+              <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                <button
+                  className={styles.modalDateBtn}
+                  onClick={handleExtendDate}
+                  disabled={!newEndDate}
+                >
+                  ↗ Update Date
+                </button>
+                <button
+                  className={styles.modalDateBtn}
+                  onClick={handleCompleteAndExtend}
+                  disabled={!newEndDate}
+                  style={{ background: 'rgba(16,185,129,.12)', color: '#065f46' }}
+                >
+                  ✓ Complete & Update Date
+                </button>
+              </div>
             </div>
 
-            {}
             {!confirmDelete ? (
               <button
                 className={styles.modalDanger}
@@ -280,7 +294,6 @@ export default function Goals({ user }: { user: any }) {
 
       <div className={styles.container}>
 
-        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Goal Tracker</span>
           <h1 className={styles.heroTitle}>Your <em>goals</em></h1>
@@ -305,7 +318,6 @@ export default function Goals({ user }: { user: any }) {
           </div>
         </div>
 
-        {}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add New Goal</h2>
           <form onSubmit={handleSubmit}>
@@ -366,7 +378,6 @@ export default function Goals({ user }: { user: any }) {
           </form>
         </div>
 
-        {}
         <div className={styles.card}>
           <div style={{
             display: 'flex', justifyContent: 'space-between',
@@ -379,11 +390,10 @@ export default function Goals({ user }: { user: any }) {
                   key={p}
                   onClick={() => setFilter(p)}
                   className={`${styles.filterBtn} ${filter === p
-                      ? p === 'Completed'
-                        ? styles.filterBtnCompleted
-                        : styles.filterBtnActive
-                      : ''
-                    }`}
+                    ? p === 'Completed'
+                      ? styles.filterBtnCompleted
+                      : styles.filterBtnActive
+                    : ''}`}
                 >
                   {p}
                 </button>
@@ -437,7 +447,6 @@ export default function Goals({ user }: { user: any }) {
                       setConfirmDelete(false);
                     }}
                   >
-                    {}
                     <div className={styles.goalCardTop}>
                       <p className={styles.goalTitle}>{g.goal_title}</p>
                       <span
@@ -448,15 +457,12 @@ export default function Goals({ user }: { user: any }) {
                       </span>
                     </div>
 
-                    {}
                     {g.goal_type && (
                       <p className={styles.goalType}>{g.goal_type}</p>
                     )}
 
-                    {}
                     <div className={styles.goalCardBottom}>
 
-                      {}
                       {days !== null && !g.is_completed && (
                         <span className={daysClass}>
                           {isOver
@@ -467,7 +473,6 @@ export default function Goals({ user }: { user: any }) {
                         </span>
                       )}
 
-                      {}
                       {(isWarn || isUrgent) && (
                         <div className={styles.warningBanner}>
                           ⚠ Deadline approaching —{' '}
@@ -477,21 +482,18 @@ export default function Goals({ user }: { user: any }) {
                         </div>
                       )}
 
-                      {}
                       {isOver && (
                         <div className={styles.warningBanner}>
                           🔴 This goal is overdue
                         </div>
                       )}
 
-                      {}
                       {g.is_completed && (
                         <div className={styles.completedBanner}>
                           ✓ Completed
                         </div>
                       )}
 
-                      {}
                       {g.end_date && (
                         <span style={{ fontSize: 12, color: '#94a3b8' }}>
                           Target:{' '}
