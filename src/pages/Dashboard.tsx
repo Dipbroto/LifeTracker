@@ -120,7 +120,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
     <div className={styles.root}>
       <div className={styles.container}>
 
-        {/* ── HERO ── */}
+        {}
         <div className={styles.hero}>
           <span className={styles.heroBadge}>Dashboard</span>
           <h1 className={styles.heroTitle}>
@@ -199,7 +199,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
 
         </div>
 
-        {/* ── TWO COL ── */}
+        {}
         <div className={styles.twoCol}>
 
           <div className={styles.card}>
@@ -252,7 +252,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
 
         <div style={{ marginTop: 64 }}>
 
-          {/* label divider */}
+          {}
           <div style={{
             display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20
           }}>
@@ -267,7 +267,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
             <div style={{ flex: 1, height: 1, background: '#f1f5f9' }} />
           </div>
 
-          {/* ── DANGER ZONE ── */}
+          {}
           <div style={{
             border: '1.5px solid rgba(239,68,68,.22)',
             borderRadius: 16,
@@ -275,7 +275,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
             marginBottom: 48
           }}>
 
-            {/* header strip */}
+            {}
             <div style={{
               padding: '12px 22px',
               background: 'rgba(239,68,68,.04)',
@@ -284,7 +284,7 @@ export default function Dashboard({ user, onLogout }: { user: any; onLogout?: ()
             }}>
             </div>
 
-            {/* body */}
+            {}
             <div style={{ padding: '20px 22px', background: '#fff' }}>
 
               {deleteStep === 'idle' && (
