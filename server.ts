@@ -244,7 +244,6 @@ async function startServer() {
     }
   });
 
-  // COMMIT ROLLBACK
   app.post('/api/takes', authenticateToken, async (req: any, res: any) => {
     try {
       const {
@@ -344,7 +343,6 @@ async function startServer() {
       res.status(500).json({ error: 'Database error' });
     }
   });
-  // COMMIT ROLLBACK
   app.patch('/api/takes/complete-full/:medicineId', authenticateToken, async (req: any, res: any) => {
     try {
       const { medicineId } = req.params;
@@ -1072,7 +1070,7 @@ async function startServer() {
     }
   });
 
-  // COMMIT ROLLBACK
+
   app.delete('/api/user/account', authenticateToken, async (req: any, res: any) => {
     try {
       const { password } = req.body;
