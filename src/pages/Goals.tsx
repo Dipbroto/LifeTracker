@@ -196,7 +196,9 @@ export default function Goals({ user }: { user: any }) {
             <p className={styles.modalSub}>
               {selectedGoal.goal_type ? `${selectedGoal.goal_type} · ` : ''}
               {selectedGoal.priority_level} priority
-              {selectedGoal.end_date
+              {selectedGoal.is_completed && selectedGoal.completed_at
+                ? ` · Completed ${new Date(selectedGoal.completed_at).toLocaleDateString()}`
+                : selectedGoal.end_date
                 ? ` · Due ${new Date(selectedGoal.end_date).toLocaleDateString()}`
                 : ''}
             </p>
@@ -365,6 +367,7 @@ export default function Goals({ user }: { user: any }) {
                   type="date"
                   className={styles.input}
                   value={formData.end_date}
+                  min={new Date().toISOString().split('T')[0]}
                   onChange={e => setFormData({ ...formData, end_date: e.target.value })}
                   disabled={saving}
                 />
@@ -490,7 +493,7 @@ export default function Goals({ user }: { user: any }) {
 
                       {g.is_completed && (
                         <div className={styles.completedBanner}>
-                          ✓ Completed
+                          ✓ Completed{g.completed_at ? ` on ${new Date(g.completed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
                         </div>
                       )}
 

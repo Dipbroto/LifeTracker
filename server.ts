@@ -244,26 +244,61 @@ async function startServer() {
     }
   });
 
+  // COMMIT ROLLBACK
   app.post('/api/takes', authenticateToken, async (req: any, res: any) => {
     try {
       const {
         medicine_id, frequency, dosage,
         start_date, end_date, reminder_time, prescribed_by
       } = req.body;
-      await query(
-        `INSERT INTO takes
-          (user_id, medicine_id, frequency, dosage,
-            start_date, end_date, reminder_time, prescribed_by)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [
-          req.user.user_id, medicine_id, frequency, dosage,
-          start_date,
-          end_date || null,
-          reminder_time || null,
-          prescribed_by || null
-        ]
+
+      const medResult = await query(
+        'SELECT medicine_name FROM medicine WHERE medicine_id = $1',
+        [medicine_id]
       );
-      res.json({ success: true });
+      if (medResult.rows.length === 0) {
+        return res.status(404).json({ error: 'Medicine not found' });
+      }
+      const medicine_name = medResult.rows[0].medicine_name;
+
+      await query('BEGIN');
+      try {
+        await query(
+          `INSERT INTO takes
+            (user_id, medicine_id, frequency, dosage,
+              start_date, end_date, reminder_time, prescribed_by)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+          [
+            req.user.user_id, medicine_id, frequency, dosage,
+            start_date,
+            end_date || null,
+            reminder_time || null,
+            prescribed_by || null
+          ]
+        );
+
+        // Check if end_date is in the past
+        const goalEndDate = end_date ? new Date(end_date) : null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const isCompleted = goalEndDate && goalEndDate < today;
+
+        await query(
+          `INSERT INTO goals (user_id, goal_title, goal_type, priority_level, end_date, is_completed)
+           VALUES ($1, $2, 'Health', 'High', $3, $4)`,
+          [
+            req.user.user_id,
+            `Complete ${medicine_name} course`,
+            isCompleted ? null : (end_date || null),
+            isCompleted
+          ]
+        );
+        await query('COMMIT');
+        res.json({ success: true });
+      } catch (txError) {
+        await query('ROLLBACK');
+        throw txError;
+      }
     } catch (error: any) {
       console.error(error);
       const msg = error.message ?? '';
@@ -309,7 +344,7 @@ async function startServer() {
       res.status(500).json({ error: 'Database error' });
     }
   });
-
+  // COMMIT ROLLBACK
   app.patch('/api/takes/complete-full/:medicineId', authenticateToken, async (req: any, res: any) => {
     try {
       const { medicineId } = req.params;
@@ -843,7 +878,11 @@ async function startServer() {
         if (toggle_complete) {
           result = await query(
             `UPDATE goals
-            SET is_completed = NOT COALESCE(is_completed, false)
+            SET is_completed = NOT COALESCE(is_completed, false),
+                completed_at = CASE 
+                  WHEN NOT COALESCE(is_completed, false) THEN NOW()
+                  ELSE NULL
+                END
             WHERE goal_id = $1 AND user_id = $2
             RETURNING *`,
             [parseInt(goal_id), req.user.user_id]
@@ -1033,6 +1072,7 @@ async function startServer() {
     }
   });
 
+  // COMMIT ROLLBACK
   app.delete('/api/user/account', authenticateToken, async (req: any, res: any) => {
     try {
       const { password } = req.body;

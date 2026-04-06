@@ -60,3 +60,11 @@
 
 -- 6 
 -- ALTER TABLE watches ADD COLUMN watched_date DATE;
+
+-- 7
+-- Drop the trigger that prevents past end dates
+--DROP TRIGGER IF EXISTS TRG_VALIDATE_GOAL_END_DATE ON goals;
+
+-- 8
+-- Add completed_at column to track when goals were marked as complete
+-- ALTER TABLE goals ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP;

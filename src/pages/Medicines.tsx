@@ -53,6 +53,7 @@ export default function Medicines({ user }: { user: any }) {
   const [saving, setSaving]               = useState(false);
   const [filter, setFilter]               = useState<'all' | 'ongoing' | 'completed'>('all');
   const [formError, setFormError]         = useState('');
+  const [goalNotice, setGoalNotice]       = useState('');
   const [doseErrors, setDoseErrors]       = useState<Record<number, string>>({});
   const [completeError, setCompleteError] = useState<Record<number, string>>({});
 
@@ -73,8 +74,8 @@ export default function Medicines({ user }: { user: any }) {
   const fetchData = async () => {
     try {
       const [takesRes, medsRes] = await Promise.all([
-        fetch(`/api/takes/${user.user_id}`,  { headers: authHeaders() }),
-        fetch('/api/medicines',              { headers: authHeaders() })
+        fetch(`/api/takes/${user.user_id}`, { headers: authHeaders() }),
+        fetch('/api/medicines',             { headers: authHeaders() })
       ]);
       const takesData = await takesRes.json();
       const medsData  = await medsRes.json();
@@ -89,6 +90,8 @@ export default function Medicines({ user }: { user: any }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    setGoalNotice('');
+
     if (!/^\d+\+\d+\+\d+$/.test(formData.frequency.trim())) {
       setFormError('Frequency must be in format a+b+c (e.g. 1+0+1, 2+1+2)');
       return;
@@ -97,10 +100,14 @@ export default function Medicines({ user }: { user: any }) {
       setFormError('Dosage must be a positive number');
       return;
     }
+
     setSaving(true);
     try {
+      const selectedMed = medicinesList.find(
+        m => m.medicine_id === parseInt(formData.medicine_id)
+      );
       const res = await fetch('/api/takes', {
-        method: 'POST',
+        method:  'POST',
         headers: authHeaders(),
         body: JSON.stringify({
           medicine_id:   parseInt(formData.medicine_id),
@@ -114,6 +121,13 @@ export default function Medicines({ user }: { user: any }) {
       });
       const data = await res.json();
       if (!res.ok) { setFormError(data.error ?? 'Something went wrong.'); return; }
+
+      const medName = selectedMed?.medicine_name ?? 'Medicine';
+      setGoalNotice(
+        `✓ "${medName}" added — a goal "Complete ${medName} course" has been created in your Goals page.`
+      );
+      setTimeout(() => setGoalNotice(''), 5000);
+
       setFormData(prev => ({
         ...prev, frequency: '', dosage: '',
         end_date: '', reminder_time: '', prescribed_by: '',
@@ -165,7 +179,7 @@ export default function Medicines({ user }: { user: any }) {
     setSaving(true);
     try {
       const res = await fetch(
-        `/api/takes/complete/${user.user_id}/${med.medicine_id}`,
+        `/api/takes/complete-full/${med.medicine_id}`,
         { method: 'PATCH', headers: authHeaders() }
       );
       const data = await res.json();
@@ -182,14 +196,14 @@ export default function Medicines({ user }: { user: any }) {
   };
 
   const filtered = useMemo(() => {
-    if (filter === 'completed') return takes.filter(t => t.is_completed);
+    if (filter === 'completed') return takes.filter(t =>  t.is_completed);
     if (filter === 'ongoing')   return takes.filter(t => !t.is_completed);
     return takes;
   }, [takes, filter]);
 
   const ongoing   = takes.filter(t => !t.is_completed).length;
-  const completed = takes.filter(t => t.is_completed).length;
-  const overdue   = takes.filter(t => t.is_overdue).length;
+  const completed = takes.filter(t =>  t.is_completed).length;
+  const overdue   = takes.filter(t =>  t.is_overdue).length;
 
   if (loading) return (
     <div className={styles.root}>
@@ -248,7 +262,26 @@ export default function Medicines({ user }: { user: any }) {
 
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>Add Medicine</h2>
-          {formError && <div className={styles.errorBanner}>{formError}</div>}
+
+          {formError && (
+            <div className={styles.errorBanner}>{formError}</div>
+          )}
+
+          {goalNotice && (
+            <div style={{
+              padding: '10px 14px',
+              marginBottom: 14,
+              background: 'rgba(16,185,129,.08)',
+              border: '1px solid rgba(16,185,129,.2)',
+              borderRadius: 8,
+              fontSize: 12,
+              fontWeight: 600,
+              color: '#065f46',
+              lineHeight: 1.5
+            }}>
+              {goalNotice}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div style={{
@@ -380,8 +413,8 @@ export default function Medicines({ user }: { user: any }) {
               filtered.map(med => {
                 const [m, n, ni] = parseFreq(med.frequency);
                 const totalDosage = parseInt(med.dosage);
-                const pct = Math.min((med.doses_taken / totalDosage) * 100, 100);
-                const doseErr = doseErrors[med.medicine_id];
+                const pct         = Math.min((med.doses_taken / totalDosage) * 100, 100);
+                const doseErr     = doseErrors[med.medicine_id];
                 const completeErr = completeError[med.medicine_id];
 
                 return (
@@ -522,6 +555,7 @@ export default function Medicines({ user }: { user: any }) {
                           className={styles.completeBtn}
                           onClick={() => handleComplete(med)}
                           disabled={saving}
+                          title="Marks the course complete and logs it as an achieved goal"
                         >
                           ✓ Mark Course Complete
                         </button>
