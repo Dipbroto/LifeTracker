@@ -275,8 +275,6 @@ async function startServer() {
             prescribed_by || null
           ]
         );
-
-        // Check if end_date is in the past
         const goalEndDate = end_date ? new Date(end_date) : null;
         const today = new Date();
         today.setHours(0, 0, 0, 0);
