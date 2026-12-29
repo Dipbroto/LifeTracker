@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
+import bcrypt from 'bcrypt';
 
 dotenv.config();
 
@@ -177,12 +178,16 @@ export const initDb = async () => {
 
     const userCount = await client.query('SELECT COUNT(*) FROM users');
     if (parseInt(userCount.rows[0].count) === 0) {
-      const bcrypt = require('bcrypt');
-      const hashedPassword = await bcrypt.hash((process.env.SEED_ADMIN_PASSWORD || ''), 10);
-      await client.query(`
-        INSERT INTO users (username, email, password_hash, first_name, last_name, role) VALUES 
-        ('admin', 'admin@example.com', $1, 'System', 'Admin', 'admin')
-      `, [hashedPassword]);
+      const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+      if (adminPassword) {
+        const hashedPassword = await bcrypt.hash(adminPassword, 10);
+        await client.query(`
+          INSERT INTO users (username, email, password_hash, first_name, last_name, role) VALUES 
+          ('admin', $1, $2, 'System', 'Admin', 'admin')
+        `, [process.env.SEED_ADMIN_EMAIL || 'admin@example.com', hashedPassword]);
+      } else {
+        console.warn('SEED_ADMIN_PASSWORD not set. Skipping default admin user seed.');
+      }
     }
     
     const moodCount = await client.query('SELECT COUNT(*) FROM moods');

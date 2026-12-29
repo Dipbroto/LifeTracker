@@ -53,7 +53,7 @@ function Sidebar({ user, onLogout }: { user: any, onLogout: () => void }) {
       `}>
         <div className="flex items-center justify-center h-16 bg-zinc-950 text-white font-bold text-xl tracking-wider shrink-0">
           <Activity className="mr-2 text-emerald-500" />
-          LifeTracker
+          Trackify
         </div>
         <nav className="py-4 flex-1 overflow-y-auto">
           {links.map((link) => {
@@ -162,7 +162,7 @@ export default function App() {
           <div className="flex-1 flex flex-col overflow-hidden lg:ml-64">
             <header className="flex items-center justify-between px-6 py-4 bg-white border-b border-zinc-200 lg:hidden">
               <div className="w-8"></div> {}
-              <h1 className="text-xl font-bold text-zinc-800">LifeTracker</h1>
+              <h1 className="text-xl font-bold text-zinc-800">Trackify</h1>
             </header>
             <main className="flex-1 overflow-x-hidden overflow-y-auto bg-zinc-50 p-6">
               <Routes>
